@@ -46,12 +46,12 @@ form{display:flex;border:1px solid #435149;border-radius:6px;margin-top:20px}inp
 #mode{color:#b6c8c0;font:13px/1.4 system-ui;margin:9px 0}
 #quit{font-size:24px;padding:3px 8px}
 @media(max-width:450px){#rolls,#chat{padding:14px}.throw:has(.gem+.gem) .gem{width:34px;height:40px;font-size:15px}.throw{gap:9px}.gem{width:49px;height:54px}.throw strong{font-size:16px}.throw span{font-size:13px}.throw output em{font-size:9px}}
-aside{position:relative}#contracts{position:absolute;top:18px;left:5vw;background:#091512ed;color:var(--gold);font:600 14px system-ui;border:1px solid #977e52;padding:11px 16px;border-radius:6px}#contracts:hover{background:#193329}.pitch{font:14px/1.35 system-ui;color:#c6d0c8;margin-top:6px}#panel .choice span{font:19px Georgia}#panel .choice em{font:11px system-ui;letter-spacing:1px;color:var(--gold)}@media(max-width:800px){#contracts{top:10px;font-size:13px;padding:8px 12px}#contractTitle{font-size:clamp(28px,8vw,36px)}} </style>
+aside{position:relative}#contracts{position:absolute;top:18px;left:5vw;background:#091512ed;color:var(--gold);font:600 14px system-ui;border:1px solid #977e52;padding:11px 16px;border-radius:6px}#contracts:hover{background:#193329}.pitch{font:14px/1.35 system-ui;color:#c6d0c8;margin-top:6px}#panel .choice span{font:19px Georgia}#panel .choice em{font:11px system-ui;letter-spacing:1px;color:var(--gold)}@media(max-width:800px){#contracts{top:10px;font-size:13px;padding:8px 12px}#contractTitle{font-size:clamp(28px,8vw,36px)}} #topics{max-height:24dvh;overflow:auto}#topics button{min-height:34px}#topics button:hover{border-color:var(--mint)}#actions button:focus{outline:2px solid var(--mint)}#thread{min-height:100px}#panel button:disabled{opacity:.8}#chat{overflow:auto}#thread p{white-space:pre-line}</style>
 
 <header><div class="brand" id="brand">Gran Brijit</div><nav id="nav"></nav></header>
 <main><aside><button id="contracts">☷　Contrats · 4</button><small id="number"></small><h1 id="contractTitle"></h1></aside>
 <article><small id="place"></small><h2 id="title"></h2><section aria-live="polite" id="story"></section><div id="actions"></div>
-<div id="speakers"></div><form id="free"><input aria-label="Action libre" id="intent" maxlength="450" placeholder="Action libre avec le MJ IA…" required><button aria-label="Envoyer au MJ" id="send"></button></form><div id="info" role="status"></div></article></main>
+<div id="speakers"></div><form id="free"><input aria-label="Action libre" id="intent" maxlength="450" placeholder="Examiner, parler, chercher…" required><button aria-label="Envoyer au MJ" id="send"></button></form><div id="info" role="status"></div></article></main>
 <footer><strong>Philippa Rougetoison</strong><div class="extra">Occultiste 8 · Barde 3</div><span id="stats"></span></footer>
 <dialog id="modal"><button id="close" aria-label="Fermer">×</button><h3 id="heading"></h3><div id="panel"></div></dialog>
 <dialog id="rolls" aria-labelledby="rolltitle"><small>Table de jeu</small><h3 id="rolltitle"></h3><div id="results"></div><button id="next" autofocus>Continuer</button></dialog>
@@ -109,13 +109,14 @@ function showRolls(title,rows){
 function lineInto(parent,value,tag){let el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
 $('next').onclick=()=>$('rolls').close()
 function test(name,bonus,dc,yes,no){
+ if(s.edge){bonus+=2;s.edge=false}
  let d=die(20),ok=d+bonus>=dc
  let [to,msg,clue]=ok?yes:no
  if(clue)s.clue=true
  move(name,to,'Dé '+d+' + '+bonus+' contre '+dc+' · '+(ok?'Réussite':'Échec')+' — '+msg)
  showRolls('Test de compétence',[{label:({Contrechant:'Représentation','La mère':'Persuasion','La cloche':'Arcanes',Imitation:'Tromperie',Infiltration:'Discrétion'})[name]||name,dice:[d],sides:20,bonus,target:'DD '+dc,hit:ok}])
 }
-function attack(spell){
+function attack(spell,style){
  let turn=s.turn,rows=[]
  function strike(label,bonus,ac,sides,mod,auto=false){
   let d=auto?0:die(20),hit=auto||d+bonus>=ac
@@ -125,10 +126,11 @@ function attack(spell){
   rows.push({label:label.endsWith('Riposte')?'Dégâts adverses':'Dégâts de Philippa',dice,sides,bonus:mod})
   return dice.reduce((a,b)=>a+b,mod)
  }
- if(spell)s.slots--
- let dealt=strike(spell?'Décharge du pacte':'Philippa · Rapière',7,13,spell?10:8,spell?6:5,spell)
+ let plan=tactic();let guard=style==='guard',curse=style==='curse',omen=style==='omen';if(omen)s.omen=true;if(curse)s.cursed=true;
+ if(spell||curse)s.slots--
+ let dealt=strike(spell?'Décharge du pacte':curse?'Malédiction':omen?'Omen · Foudre':guard?'Garde · Rapière':'Philippa · Rapière',omen?5:7,plan.ac,spell?10:omen?12:guard||curse?4:8,spell?6:omen?9:guard||curse?2:5,spell)
  s.foe=Math.max(0,s.foe-dealt)
- let taken=s.foe?strike(quest.enemy+' · Riposte',5,15,6,4):0
+ let taken=s.foe?strike(quest.enemy+' · Riposte',plan.hit-(s.cursed?3:0),guard?20:15,6,plan.mod):0
  s.hp=Math.max(0,s.hp-taken)
  s.turn++
  let detail=rows.map(r=>r.label+' · '+(!r.sides?'Automatique':r.dice.join(' + ')+' + '+r.bonus+(r.target?' contre '+r.target+(r.hit?' (touché)':' (raté)'):' = '+r.dice.reduce((a,b)=>a+b,r.bonus)))).join('\n')
@@ -295,17 +297,139 @@ function bubble(name,text,mine=false){
  let p=document.createElement('p');if(mine)p.className='mine'
  lineInto(p,name,'em');p.append(text);$('thread').append(p);$('thread').scrollTop=$('thread').scrollHeight;return p
 }
+const voices={
+ mother:['Je peux rester près de vous.','Restez côté rue. De là, Lou vous verra si elle ouvre les yeux.','Rangez cette voix. Vous faites exactement comme eux.','Ils ont demandé un volontaire. J’ai levé la main. Le sacristain a dit que ça me coûterait un an.','Tenez. Ma fille reconnaîtra ce lacet bleu.'],
+ brijit:['Je sais ce que coûte un souvenir.','Ça, je le sais bien, ti’pitite. Tu en portes jusque dans ta façon de marcher.','Tu menaces la Mort ? J’aurais dû prendre une chaise.','Une année de vie offerte, ça vaut une âme prise de force. À toi de trouver qui signera.','Prends une pincée de cendre de mon cigare. Ça fait éternuer les statues.'],
+ healer:['Je peux écouter votre confession.','Alors écoutez jusqu’au bout. Mon fils a été le premier à guérir.','Frappez. Tant que vous me frappez, vous ne touchez pas au battant.','J’ai essayé de payer de ma vie. La cloche a pris une année, puis elle a laissé partir l’enfant.','La corde est nouée à gauche. Je vous laisse la lame.'],
+ lea:['Je resterai avec vous quand le marteau tombera.','Merci. J’ai un peu honte, mais j’ai peur que maman ne me reconnaisse plus.','Si vous me touchez, je hurle votre mise à votre place.','Regardez le premier lot. Une bibliothèque vendue à une bibliothèque. La Tour aussi peut enchérir.','Voici ma pancarte. Le clerc doit obéir à la personne qui la tient.'],
+ ida:['Je lui dirai que vous l’aimez.','Dites-lui plutôt que j’ai retrouvé sa première dent. Elle saura que c’est moi.','Tu peux bien briser la glace. C’est ta gorge qui saignera.','Sur le premier acte, la Tour signait elle-même. Je peux encore tracer son paraphe dans la buée.','Pose deux doigts sur la vitre. Je te montrerai le geste du clerc.'],
+ syl:['On ne fera rien sans votre accord.','Je ne me souviens plus de la dernière fois qu’on me l’a demandé.','Un ordre de plus et je réveille tout le quartier.','Un numéro a déteint sur le linge. Ce soir-là, le pisteur a emporté le drap à notre place.','Prenez ce savon. Il couvre notre odeur quelques minutes.'],
+ min:['Moi aussi, j’ai dû mentir pour sortir.','Alors toi aussi tu comptes les portes en entrant dans une pièce ?','Crie un peu plus fort. Il chasse au bruit.','Tiens le fil. Je passe sous la lettre et je ressors par la couture. Voilà, le nom change de peau.','Je te prête mon dé à coudre. Tape deux fois, je ferai diversion.'],
+ dir:['Vous tenez à cette salle, je le vois.','J’ai posé chaque fauteuil de mes mains. Même les deux du fond où personne ne s’assoit.','J’ai déjà vendu des billets pour ma pendaison. Vous serez au balcon.','Chaque soir la gosse répond à sa mère par deux coups sur le bois. Nous couvrons le bruit avec les cuivres.','Prenez mon sifflet. Un coup bref, et l’orchestre s’arrête.'],
+ eva:['Je peux tenir ta main jusqu’au rideau.','Doucement. J’ai oublié comme les mains des vivants sont chaudes.','Tu pourrais au moins attendre que je termine mon couplet.','Laisse la dernière mesure vide. Ma petite va frapper deux coups. C’est comme ça qu’elle me disait bonne nuit.','Je te donne mon diapason. Même le souffleur se tait quand il vibre.']
+}
+const normalize=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+function bond(id){s.bonds??={};return s.bonds[id]??={trust:0,fear:0,doubt:0,seen:[]}}
+function social(id){
+ let b=bond(id),v=voices[id]
+ let list=[['Rassurer',v[0],'kind'],['Faire pression','Réponds-moi ou je te traîne devant la Balance.','press']]
+ if(b.doubt||b.fear)list.push(['S’excuser','Pardon. Reprenons depuis le début.','sorry'])
+ if(b.trust>=2&&!b.fear)list.push(['Confidence','Entre nous, que me caches-tu ?','secret'])
+ if(b.seen.includes('secret'))list.push(['Demander de l’aide','Tu peux me donner un coup de main ?','help'])
+ return list.filter(x=>!b.seen.includes(x[2]))
+}
+function refreshTopics(){
+ $('topics').replaceChildren()
+ const id=npc(),n=cast[id]
+ for(let [label,q] of n.topics)if(!s.chats?.[id]?.some(m=>m.q===q))btn('topics',label,()=>speak(q))
+ if(!s.faust&&!key)for(let [label,q] of social(id))btn('topics',label,()=>speak(q))
+}
+function react(n,q,h){
+ let id=npc(),v=voices[id],b=bond(id),t=normalize(q)
+ let exact=n.topics.findIndex(x=>x[1]===q),topic=exact>=0?exact:n.topics.findIndex(x=>new RegExp(x[2]).test(t))
+ let k=social(id).find(x=>x[1]===q)?.[2]
+ if(!k&&exact<0)k=/menac|tuer|frappe|traine devant|egorge/.test(t)?'press':/pardon|desole|excuse/.test(t)?'sorry':/promets|rassur|confiance|ecoute|n.aie pas peur/.test(t)?'kind':/secret|cache|avoue/.test(t)?'secret':''
+ function mark(x){if(b.seen.includes(x))return false;b.seen.push(x);return true}
+ if(k==='press'){
+  if(!mark(k))return 'Tu as déjà essayé. Je me souviens.'
+  b.fear++;b.doubt++;b.trust=Math.max(0,b.trust-1)
+  s.edge=true
+  return v[2]+' 〔Pression · +2 au prochain test de compétence〕'
+ }
+ if(k==='sorry'){
+  if(!b.fear&&!b.doubt)return 'Tu ne me dois aucune excuse.'
+  b.fear=0;b.doubt=0;return 'Très bien. Mais laisse-moi finir cette fois.'
+ }
+ if(k==='kind'){if(!mark(k))return 'Je me rappelle ta promesse.';b.trust++;return v[1]}
+ if(k==='secret'){
+  if(b.fear||b.doubt)return 'Tu veux vraiment que je te fasse confiance après ça ?'
+  if(b.trust<2)return 'Commence par écouter ce que j’ai à dire.'
+  mark(k);s.clue=true
+  if(s.at!=='bell')s.ally=id
+  return v[3]+' 〔Indice consigné〕'
+ }
+ if(k==='help'){mark(k);s.edge=true;return v[4]+' 〔+2 au prochain test de compétence, non cumulable〕'}
+ if(topic>=0){
+  if(!mark('topic'+topic)){b.doubt++;return 'Tu reviens encore là-dessus… '+n.topics[topic][3]}
+  b.trust++;return n.topics[topic][3]
+ }
+ if(/bonjour|salut|merci|suite|plus|continue|revoir/.test(t))return localReply(n,q,h)
+ return b.fear?'Éloigne-toi. On reparlera quand tu auras baissé le ton.':'Je ne vois pas ce que tu veux dire. '+(n.topics.find((x,i)=>!b.seen.includes('topic'+i))?.[0]||'Mon histoire')+'… c’est de ça que tu veux parler ?'
+}
+const incidents=[
+ [['Un enfant te tend une pièce pour passer devant tout le monde.','Lui rendre sa pièce','Le petit te montre la porte de service.'],['Le sacristain renverse son encrier.','Sauver son registre','Il te prête son insigne le temps de sécher ses manches.']],
+ [['Une enchérisseuse fait tomber son monocle.','Lui rendre le monocle','Elle t’indique le signe discret des acheteurs de la Tour.'],['Le clerc laisse traîner son tampon.','Prendre une empreinte','La cire garde la marque de la maison.']],
+ [['La vapeur dessine un nom sur le mur.','Le décalquer','Min reconnaît la main du copiste.'],['Un peigne de cuivre bouche la bonde.','Libérer la bonde','L’eau découvre un passage sous les dalles.']],
+ [['Une corde casse dans la fosse.','Prêter une corde de luth','Le violoniste te donne le ton.'],['La petite fleuriste perd une rose.','Lui rapporter la rose','Elle te montre comment entrer côté jardin.']]
+]
+function incident(c){
+ if(s.at!=='gate'||s.eventDone)return
+ s.incident??=die(2)-1
+ const [text,label,reward]=incidents[current][s.incident]
+ line('actions',text)
+ c('star',label,'Détour facultatif · +2 au prochain test',()=>{s.eventDone=true;s.edge=true;move(label,'gate',reward)})
+}
+const plans=[
+ ['Le gardien arme un coup de masse.','Son poing reste pris dans les dalles.'],
+ ['L’huissier aiguise ses doigts de verre.','Il se replie derrière son habit de verre.'],
+ ['Le pisteur dessine le dernier trait du cercle.','Il doit retailler sa craie.'],
+ ['Le souffleur aspire les cris de la salle.','Il reprend son souffle sous la rampe.']
+]
+function tactic(){
+ const strong=(s.turn+current)%2===1
+ return {text:plans[current][strong?0:1],hit:strong?7:3,ac:strong?12:current===1?17:14,mod:strong?6:2}
+}
+function actLocal(input){
+ const t=normalize(input)
+ let actions=[...$('actions').querySelectorAll('button')]
+ const words=t.split(/[^a-z]+/).filter(w=>w.length>3)
+ const score=b=>words.filter(w=>normalize(b.textContent).includes(w.slice(0,5))).length
+ const hit=actions.filter(score).sort((a,b)=>score(b)-score(a))[0]
+ if(/^(je |j.)?(parl|dis |demande|interrog|questionne|dialog|rassur|menac)/.test(t)&&npc()){
+  openChat();$('words').value=input;$('intent').value='';return
+ }
+ if(/fouill|inspect|observ|cherch|examin|perception/.test(t)&&!s.searched?.[s.at]){
+  s.searched??={};s.searched[s.at]=true
+  const d=die(20),bonus=4+(s.edge?2:0),ok=d+bonus>=13;s.edge=false
+  if(ok)s.clue=true
+  let clue=['Sur une souche de reçu, tu lis « Substitution volontaire · une année ».','Le nom de la Tour figure au registre des acheteurs.','Dans l’ourlet, un fil porte un numéro qui se tortille encore.','Deux coups sur le bois répondent à chaque silence.'][current]
+  $('intent').value='';move(input,s.at,(ok?clue:'Tu ne découvres rien de plus ici.')+' · Perception '+(d+bonus)+'/13')
+  showRolls('Inspection',[{label:'Perception',dice:[d],sides:20,bonus,target:'DD 13',hit:ok}]);return
+ }
+ if(hit){$('info').textContent='Confirme ton choix sur le bouton indiqué.';hit.focus();return}
+ $('info').textContent='Essaie « examiner les lieux » une fois par scène, « parler » ou choisis une action proposée.'
+}
+let localAI=false
+async function detectAI(el){
+ try{
+  if(!window.LanguageModel||await LanguageModel.availability({expectedOutputs:[{type:'text',languages:['fr']}]})!=='available')throw Error()
+  el.textContent='Modèle français détecté · '+(localAI?'Désactiver':'Activer')+' les répliques locales'
+  el.disabled=false
+  el.onclick=()=>{localAI=!localAI;key=model='';s.faust=false;$('modal').close();render()}
+ }catch{el.textContent='Aucun modèle local français prêt dans ce navigateur.';el.disabled=true}
+}
+async function improvise(n,q,answer){
+ const signal=AbortSignal.timeout(12000)
+ let session
+ try{
+  session=await LanguageModel.create({signal,expectedOutputs:[{type:'text',languages:['fr']}]})
+  const result=await session.prompt('Réponds en français en incarnant '+n.name+'. Contexte : '+scenes[s.at][2]+' Dialogue : '+JSON.stringify(s.chats[npc()].slice(-3))+' Philippa dit : '+q+' Réponse de référence : '+answer+' Improvise une réplique de 35 mots maximum sans changer les faits ni inventer de résultat de jeu.',{signal})
+  return result.trim().slice(0,500)||answer
+ }finally{session?.destroy()}
+}
+
 function openChat(){
  const id=npc(),n=cast[id]
  $('who').textContent=n.name
- $('mode').textContent=key?'Gemini · Les messages sont transmis à Google.':'Dialogue écrit · Choisis un sujet ou saisis des mots-clés.'
+ $('mode').textContent=key?'Gemini · Les messages sont transmis à Google.':'Solo · Les PNJ se souviennent de tes paroles.'
  $('thread').replaceChildren();$('topics').replaceChildren();$('words').value=''
  $('chat').showModal()
  bubble(n.name,n.hello)
  for(let m of s.chats?.[id]||[]){bubble('Philippa',m.q,true);bubble(n.name,m.a)}
- for(let [label,q] of n.topics)btn('topics',label,()=>speak(q))
+ refreshTopics()
  $('thread').scrollTop=$('thread').scrollHeight
 }
+$('chat').onclose=()=>{if(!busy)render()}
 $('quit').onclick=()=>$('chat').close()
 $('compose').onsubmit=e=>{e.preventDefault();speak($('words').value.trim())}
 function localReply(n,q,history){
@@ -321,7 +445,8 @@ async function speak(q){
  if(!q||busy)return
  const id=npc(),n=cast[id];s.chats??={};const history=s.chats[id]??=[]
  $('words').value='';bubble('Philippa',q,true)
- let a=localReply(n,q,history),pending=bubble(n.name,'…')
+ let a=key?localReply(n,q,history):react(n,q,history),pending=bubble(n.name,'…')
+ if(localAI&&!key&&!a.includes('〔')){busy=true;document.querySelectorAll('button').forEach(b=>b.disabled=true);try{a=await improvise(n,q,a);$('mode').textContent='Réplique improvisée sur cet appareil'}catch{localAI=false;$('mode').textContent='Modèle indisponible · Dialogue écrit'}finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}}
  if(key){
   busy=true
   document.querySelectorAll('button').forEach(b=>b.disabled=true)
@@ -336,7 +461,7 @@ async function speak(q){
   finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}
  }
  pending.remove();bubble(n.name,a)
- history.push({q,a});s.log.push('Philippa — '+q+'\n'+n.name+' — '+a)
+ history.push({q,a});refreshTopics();s.log.push('Philippa — '+q+'\n'+n.name+' — '+a)
  try{localStorage.setItem(saveId,JSON.stringify(s))}catch{$('mode').textContent='Sauvegarde locale indisponible.'}
 }
 $('chat').oncancel=e=>{if(busy)e.preventDefault()}
@@ -344,10 +469,17 @@ function render(){
 let [place,title,body,quote]=scenes[s.at];$('place').textContent=place;$('title').textContent=title;$('actions').replaceChildren();$('story').replaceChildren();$('info').textContent=''
 $('speakers').replaceChildren();if(npc())btn('speakers',current?'Parler à '+cast[npc()].name:({mother:'Parler à la mère de Lou',healer:'Parler au guérisseur',brijit:'Parler à Gran Brijit'})[npc()],openChat,'talk').id='speak'
 if(s.note)line('story',s.note,'blockquote')
+if(s.at==='bell'&&s.ally)line('story',[
+ 'À travers la porte, tu entends Lou demander combien de jours il y a dans une année.',
+ 'Léa te regarde et dessine dans l’air la spirale de la Tour. Cette fois, elle te laisse enchérir.',
+ 'Min a déjà enfilé son aiguille. Sylve tient le peignoir grand ouvert.',
+ 'Éva retient sa dernière note. Du premier rang montent deux coups minuscules.'
+][current],'blockquote')
 line('story',body);if(quote)line('story',quote,'blockquote')
 $('stats').textContent=s.hp+'/30 PV  ·  '+s.slots+'/2 sorts'
 let c=(k,label,sub,fn)=>btn('actions',label,fn,k,sub)
 $('free').hidden=false;$('free').style.display='flex'
+if(s.edge&&s.at!=='fight'&&s.at!=='bell'&&destinations())line('story','Avantage de scène · +2 au prochain test','em')
 if(current&&quest.paths[s.at])contractActions(c)
 else if(s.at==='gate'){
 c('talk','Approcher la mère','Persuasion +8 · DD 13',()=>test('La mère',8,13,['cellar','« Lou est ma seconde fille. Le sacristain disait qu’un volontaire pouvait prendre sa place. »',true],['cellar','Elle fuit. Tu la suis jusqu’à une trappe.']))
@@ -363,8 +495,13 @@ c('eye','Se faufiler derrière les cierges','Discrétion +4 · DD 12',()=>test('
 c('blade','Dégainer la rapière','Combat',()=>move('Défi','fight'))
 }else if(s.at==='fight'){$('free').style.display='none';
 line('story','Tour '+s.turn+' · '+quest.enemy+' '+s.foe+'/'+quest.hp+' PV · Philippa '+s.hp+'/30 PV')
+let plan=tactic()
+line('story',plan.text+' CA '+plan.ac+' · Attaque +'+(plan.hit-(s.cursed?3:0))+' · 1d6 + '+plan.mod)
 c('blade','Frapper à la rapière','+7 au toucher · 1d8 + 5',()=>attack(false))
 if(s.slots)c('star','Décharge du pacte','1 sort · 2d10 + 6 · touche automatiquement',()=>attack(true))
+c('scale','Attaquer en garde','CA 20 ce tour · +7 · 1d4 + 2',()=>attack(false,'guard'))
+if(!s.omen)c('blade','Omen Broken Sky','Une fois · +5 · 1d12 + 9',()=>attack(false,'omen'))
+if(s.slots&&!s.cursed)c('star','Maudire l’adversaire','1 sort · −3 aux attaques ennemies et frappe +7 · 1d4 + 2',()=>attack(false,'curse'))
 c('go','Battre en retraite',scenes.cellar[0],()=>move('Repli','cellar','Tu te mets à couvert.'))
 }else if(s.at==='bell'){
 c('blade','Briser la cloche','Rendre leurs maux aux guéris',()=>move('Cloche brisée','break'))
@@ -372,7 +509,7 @@ c('scale','Laisser sonner','Sacrifier Lou',()=>move('Le sacrifice','ring'))
 if(s.song)c('talk','Faire entendre Lou aux malades','Contrechant · Demander des volontaires',()=>move('Douze voix','chorus'))
 if(s.clue)c('star','Offrir un an de ta vie','Rite découvert',()=>move('Une année offerte','give'))
 }else{$('free').style.display='none';c('scale','Choisir un autre contrat','',library);c('book','Lire le journal','',journal);c('go','Rejouer le contrat','',reset)}
-try{localStorage.setItem(saveId,JSON.stringify(s))}catch{$('info').textContent='Sauvegarde locale indisponible.'}
+incident(c);try{localStorage.setItem(saveId,JSON.stringify(s))}catch{$('info').textContent='Sauvegarde locale indisponible.'}
 }
 function openPanel(h){$('heading').textContent=h;$('panel').replaceChildren();$('modal').showModal()}
 $('close').onclick=()=>$('modal').close()
@@ -387,8 +524,15 @@ if(key){line('panel','Connecté à '+model);btn('panel','Déconnecter',()=>{key=
 $('panel').insertAdjacentHTML('beforeend','<a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio ↗</a><input type="password" id="secret" aria-label="Clé Gemini" autocomplete="off" placeholder="Clé Gemini"><p id="status"></p>')
 let b=btn('panel','Lister les modèles Flash',async()=>{let k=$('secret').value.trim();if(!k)return;b.disabled=true;let status=$('status');status.textContent='Vérification…';try{let data=await request('models?pageSize=100',k);let names=data.models.filter(m=>/^models\/gemini-[\w.-]*flash[\w.-]*$/.test(m.name)&&!/(audio|image|tts|live)/.test(m.name)&&m.supportedGenerationMethods.includes('generateContent')).map(m=>m.name);if(!names.length)throw Error('Aucun modèle Flash accessible.');if(!b.isConnected)return;let sel=document.createElement('select');for(let name of names)sel.add(new Option(name,name));$('panel').append(sel);status.textContent='Vérifie ton quota gratuit avant activation.';$('secret').remove();b.remove();btn('panel','Activer pour cette session',()=>{key=k;model=sel.value;$('modal').close();$('intent').focus()})}catch(e){status.textContent=e.message;b.disabled=false}})}
 $('modal').onclose=()=>$('panel').replaceChildren()
-btn('nav','MJ',config,'star')
-$('free').onsubmit=async e=>{e.preventDefault();if(busy)return;if(s.at==='fight'){$('info').textContent='Choisis une manœuvre de combat ci-dessus.';return}if(!key)return config()
+function chooseMJ(){
+ openPanel('Maître du jeu')
+ line('panel','En solo, tes mots changent la confiance des personnages. Écoute-les pour obtenir une confidence. Tu peux examiner chaque lieu une fois et profiter d’un détour facultatif. Les bonus de scène ne se cumulent pas.')
+ btn('panel','Aventure solo',()=>{s.faust=false;key=model='';localAI=false;$('modal').close();render()},'talk','Réponses écrites · Aucun aller-retour')
+ let check=btn('panel','Vérification du modèle local…',()=>{});check.disabled=true;detectAI(check)
+ btn('panel','Configurer Gemini',()=>{s.faust=false;localAI=false;render();config()},'go','Optionnel · clé personnelle')
+}
+btn('nav','MJ',chooseMJ,'star')
+$('free').onsubmit=async e=>{e.preventDefault();if(busy)return;if(s.at==='fight'){$('info').textContent='Choisis une manœuvre de combat ci-dessus.';return}if(!key)return actLocal($('intent').value.trim())
 const input=$('intent').value.trim();if(!input)return;busy=true;$('info').textContent='Le MJ réfléchit…';document.querySelectorAll('button').forEach(b=>b.disabled=true)
 try{let allowed=destinations()
 let prompt='Tu es MJ de dark fantasy. Philippa est une barde et occultiste drow. Réponds en français, 60 mots maximum. Incarne les PNJ, résous librement son action, sans décider pour elle ni changer ses stats. Contrat : '+quest.title+' — '+quest.goal+' Ne révèle aucune issue cachée. Renvoie uniquement JSON {"texte":"conséquence","lieu":"identifiant","indice":false}. Reste sur place si nécessaire. Lieux possibles et descriptions '+JSON.stringify(allowed.map(id=>[id,scenes[id]]))+' État '+JSON.stringify({...s,chats:undefined,log:s.log.slice(-6)})+' Action '+input
