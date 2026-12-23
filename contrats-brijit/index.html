@@ -33,6 +33,8 @@ function line(parent,s,tag='p'){let p=document.createElement(tag);p.textContent=
 $('brand').insertAdjacentHTML('afterbegin',icon('scale'));$('send').innerHTML=icon('go')
 const scenes={
 gate:['Le dispensaire','La file des miracles','Une centaine de malades attendent sous la pluie. À chaque tintement de cloche, un patient ressort guéri. Une femme en deuil serre un petit soulier contre sa poitrine.','« Vingt-sept enfants morts dans leur sommeil, ma fille. Et ce saint homme qui soigne gratis. Trouve-moi qui paie. » — Gran Brijit'],
+echo:['Le dispensaire','Le second battement','Tu poses deux doigts sur le bronze. Sous la note, deux pulsations. Une adulte, une enfant. Le souvenir du cœur de ta mère te revient. Puis celui des glyphes de Zyn’Dar, quand il a tenté de lier vos deux âmes. La ressemblance ne suffit pas à identifier le mage.','« Il manque une voix, ma fille. Laquelle ? » — Gran Brijit'],
+chorus:['Épilogue','La voix de Lou','Tu tiens la note jusqu’à manquer d’air. Lou répond par trois petits coups contre le bois de son lit. Les malades entendent enfin la voix de celle qui paie pour eux. Douze volontaires offrent chacun un mois. Quand le bronze se fend, tu entends Lou réclamer son autre soulier.'],
 cellar:['Sous la chapelle','Les noms sous la cire','Vingt-sept bougies éteintes portent chacune un prénom. Sur la dernière, encore allumée, tu lis « Lou ». Un fil de lumière la relie à la cloche. Un gardien d’argile se dresse devant toi.'],
 fight:['La crypte','Le gardien d’argile','Le gardien lève son poing de terre cuite. À chaque tour, il riposte si tu le laisses debout.'],
 bell:['Le sanctuaire','La dernière sonnerie','Le guérisseur a les mains liées au battant. « Si tu brises la cloche, les maladies reviendront. Si tu la laisses sonner, Lou mourra. » Son regard se pose sur le couteau à ta ceinture.'],
@@ -58,7 +60,11 @@ $('free').hidden=false;$('free').style.display='flex'
 if(s.at==='gate'){
 c('talk','Approcher la mère','Persuasion +8 · DD 13',()=>test('La mère',8,13,['cellar','« Lou est ma seconde fille. Le sacristain disait qu’un volontaire pouvait prendre sa place. »',true],['cellar','Elle fuit. Tu la suis jusqu’à une trappe.']))
 c('eye','Étudier la cloche','Arcanes +5 · DD 14',()=>test('La cloche',5,14,['cellar','Tu déchiffres le rite. Une année offerte librement peut remplacer une vie volée.',true],['cellar','La vibration te conduit sous la chapelle.']))
+c('star','Écouter entre deux sonneries','Barde · Souvenir de Philippa',()=>move('Deux battements','echo'))
 c('blade','Forcer la porte de la crypte','Entrer en combat',()=>move('Porte forcée','fight','Une sentinelle d’argile protège le battant.'))
+}else if(s.at==='echo'){
+c('talk','Chanter la note de l’enfant','Représentation +8 · DD 14',()=>{test('Contrechant',8,14,['cellar','Une voix répond. Tu retiens la note qui permettra aux malades d’entendre Lou.',true],['fight','Le bronze hurle. Le gardien surgit et te repousse dans la crypte.']);s.song=s.at==='cellar';render()})
+c('eye','Suivre le fil de lumière','Examiner le rituel',()=>{s.clue=true;move('Le lien','cellar','Une vie volée ou une année librement offerte. Tu reconnais le principe du transfert.')})
 }else if(s.at==='cellar'){
 c('talk','Imiter la voix du sacristain','Tromperie +8 · DD 15',()=>test('Imitation',8,15,['bell','Le gardien te laisse passer.'],['fight','Il reconnaît la supercherie.']))
 c('eye','Se faufiler derrière les cierges','Discrétion +4 · DD 12',()=>test('Infiltration',4,12,['bell','Tu passes sans bruit.'],['fight','Une bougie tombe.']))
@@ -71,6 +77,7 @@ c('go','Battre en retraite','Retour à la crypte',()=>move('Repli','cellar','Tu 
 }else if(s.at==='bell'){
 c('blade','Briser la cloche','Rendre leurs maux aux guéris',()=>move('Cloche brisée','break'))
 c('scale','Laisser sonner','Sacrifier Lou',()=>move('Le sacrifice','ring'))
+if(s.song)c('talk','Faire entendre Lou aux malades','Contrechant · Demander des volontaires',()=>move('Douze voix','chorus'))
 if(s.clue)c('star','Offrir un an de ta vie','Rite découvert',()=>move('Une année offerte','give'))
 }else{$('free').style.display='none';c('book','Lire le journal','',journal);c('go','Rejouer le contrat','',reset)}
 try{localStorage.setItem(saveId,JSON.stringify(s))}catch{$('info').textContent='Sauvegarde locale indisponible.'}
@@ -91,7 +98,7 @@ $('modal').onclose=()=>$('panel').replaceChildren()
 btn('nav','MJ',config,'star')
 $('free').onsubmit=async e=>{e.preventDefault();if(busy)return;if(s.at==='fight'){$('info').textContent='Choisis une manœuvre de combat ci-dessus.';return}if(!key)return config()
 const input=$('intent').value.trim();if(!input)return;busy=true;$('info').textContent='Le MJ réfléchit…';document.querySelectorAll('button').forEach(b=>b.disabled=true)
-try{let allowed={gate:['gate','cellar','fight'],cellar:['cellar','fight','bell'],bell:['bell','break','ring',...(s.clue?['give']:[])]}[s.at]
+try{let allowed={gate:['gate','echo','cellar','fight'],echo:['echo','cellar','fight'],cellar:['cellar','fight','bell'],bell:['bell','break','ring',...(s.clue?['give']:[]),...(s.song?['chorus']:[])]}[s.at]
 let prompt='Tu es MJ de dark fantasy. Philippa est une barde et occultiste drow. Réponds en français, 60 mots maximum. Incarne les PNJ, résous librement son action, sans décider pour elle ni changer ses stats. La cloche guérit en sacrifiant des enfants. Indice possible avant le sanctuaire : une année offerte peut remplacer une vie. Renvoie uniquement JSON {"texte":"conséquence","lieu":"identifiant","indice":false}. Reste sur place si nécessaire. Lieux possibles et descriptions '+JSON.stringify(allowed.map(id=>[id,scenes[id]]))+' État '+JSON.stringify({...s,log:s.log.slice(-6)})+' Action '+input
 let data=await request(model+':generateContent',key,{contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}});let out=JSON.parse(data.candidates[0].content.parts.at(-1).text);if(typeof out.texte!=='string'||!out.texte.trim()||!allowed.includes(out.lieu))throw Error('Réponse invalide');if(out.indice===true&&s.at!=='bell')s.clue=true;$('intent').value='';move(input,out.lieu,out.texte.slice(0,900))
 }catch(err){$('info').textContent=(/^(Quota|Accès)/.test(err.message)?err.message:'MJ indisponible.')+' Partie conservée. Utilise les choix proposés.'}finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}}
