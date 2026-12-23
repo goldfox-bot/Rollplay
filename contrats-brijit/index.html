@@ -46,10 +46,10 @@ form{display:flex;border:1px solid #435149;border-radius:6px;margin-top:20px}inp
 #mode{color:#b6c8c0;font:13px/1.4 system-ui;margin:9px 0}
 #quit{font-size:24px;padding:3px 8px}
 @media(max-width:450px){#rolls,#chat{padding:14px}.throw:has(.gem+.gem) .gem{width:34px;height:40px;font-size:15px}.throw{gap:9px}.gem{width:49px;height:54px}.throw strong{font-size:16px}.throw span{font-size:13px}.throw output em{font-size:9px}}
-</style>
+aside{position:relative}#contracts{position:absolute;top:18px;left:5vw;background:#091512ed;color:var(--gold);font:600 14px system-ui;border:1px solid #977e52;padding:11px 16px;border-radius:6px}#contracts:hover{background:#193329}.pitch{font:14px/1.35 system-ui;color:#c6d0c8;margin-top:6px}#panel .choice span{font:19px Georgia}#panel .choice em{font:11px system-ui;letter-spacing:1px;color:var(--gold)}@media(max-width:800px){#contracts{top:10px;font-size:13px;padding:8px 12px}#contractTitle{font-size:clamp(28px,8vw,36px)}} </style>
 
 <header><div class="brand" id="brand">Gran Brijit</div><nav id="nav"></nav></header>
-<main><aside><small>Contrat I · Hors canon</small><h1>Le prix <br>du miracle</h1></aside>
+<main><aside><button id="contracts">☷　Contrats · 4</button><small id="number"></small><h1 id="contractTitle"></h1></aside>
 <article><small id="place"></small><h2 id="title"></h2><section aria-live="polite" id="story"></section><div id="actions"></div>
 <div id="speakers"></div><form id="free"><input aria-label="Action libre" id="intent" maxlength="450" placeholder="Action libre avec le MJ IA…" required><button aria-label="Envoyer au MJ" id="send"></button></form><div id="info" role="status"></div></article></main>
 <footer><strong>Philippa Rougetoison</strong><div class="extra">Occultiste 8 · Barde 3</div><span id="stats"></span></footer>
@@ -63,7 +63,7 @@ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'
 function btn(parent,label,fn,k,sub){let b=document.createElement('button');b.type='button';if(parent==='nav')b.setAttribute('aria-label',label);b.onclick=fn;if(k)b.innerHTML=icon(k);let t=document.createElement('span');t.textContent=label;b.append(t);if(sub!==undefined){b.className='choice';if(sub){let e=document.createElement('em');e.textContent=sub;t.append(e)}b.insertAdjacentHTML('beforeend','<b>›</b>')}$(parent).append(b);return b}
 function line(parent,s,tag='p'){let p=document.createElement(tag);p.textContent=s;$(parent).append(p)}
 $('brand').insertAdjacentHTML('afterbegin',icon('scale'));$('send').innerHTML=icon('go')
-const scenes={
+const original={
 gate:['Le dispensaire','La file des miracles','Une centaine de malades attendent sous la pluie. À chaque tintement de cloche, un patient ressort guéri. Une femme en deuil serre un petit soulier contre sa poitrine.','« Vingt-sept enfants morts dans leur sommeil, ma fille. Et ce saint homme qui soigne gratis. Trouve-moi qui paie. » — Gran Brijit'],
 echo:['Le dispensaire','Le second battement','Tu poses deux doigts sur le bronze. Sous la note, deux pulsations. Une adulte, une enfant. Le souvenir du cœur de ta mère te revient. Puis celui des glyphes de Zyn’Dar, quand il a tenté de lier vos deux âmes. La ressemblance ne suffit pas à identifier le mage.','« Il manque une voix, ma fille. Laquelle ? » — Gran Brijit'],
 chorus:['Épilogue','La voix de Lou','Tu tiens la note jusqu’à manquer d’air. Lou répond par trois petits coups contre le bois de son lit. Les malades entendent enfin la voix de celle qui paie pour eux. Douze volontaires offrent chacun un mois. Quand le bronze se fend, tu entends Lou réclamer son autre soulier.'],
@@ -74,10 +74,6 @@ lost:['Contrat interrompu','La main de Brijit','Une main froide te tire hors de 
 break:['Épilogue','Le silence','Lou ouvre les yeux. Dans la cour, les guérisons se défont. Tu passes la nuit auprès de ceux qui souffrent. Au matin, la mère de Lou te tend le petit soulier.'],
 ring:['Épilogue','Une dette de plus','La cloche sonne. Un aveugle voit le jour pour la première fois. Sur la cire, le nom de Lou disparaît. Brijit attend que tu prononces son nom.'],
 give:['Épilogue','Le prix consenti','Tu noues le fil à ton poignet. Une mèche de tes cheveux blanchit. Lou respire encore et les malades gardent leur santé. Pour la première fois, le guérisseur entend la cloche se fendre.']}
-const initial=()=>({at:'gate',hp:30,foe:24,slots:2,turn:1,clue:false,log:[],note:''})
-let s=initial(),key='',model='',busy=false
-const saveId='brijit-miracle-v1'
-try{s=JSON.parse(localStorage.getItem(saveId))||s}catch{}
 const die=n=>1+Math.floor(Math.random()*n)
 function move(name,to,note=''){s.log.push(name+'\n'+note);s.at=to;s.note=note;render()}
 function showRolls(title,rows){
@@ -126,20 +122,20 @@ function attack(spell){
   rows.push({label,dice:auto?[]:[d],sides:auto?0:20,bonus,target:'CA '+ac,hit})
   if(!hit)return 0
   let dice=auto?[die(sides),die(sides)]:[die(sides)]
-  rows.push({label:label.startsWith('Gardien')?'Dégâts du gardien':'Dégâts de Philippa',dice,sides,bonus:mod})
+  rows.push({label:label.endsWith('Riposte')?'Dégâts adverses':'Dégâts de Philippa',dice,sides,bonus:mod})
   return dice.reduce((a,b)=>a+b,mod)
  }
  if(spell)s.slots--
  let dealt=strike(spell?'Décharge du pacte':'Philippa · Rapière',7,13,spell?10:8,spell?6:5,spell)
  s.foe=Math.max(0,s.foe-dealt)
- let taken=s.foe?strike('Gardien · Riposte',5,15,6,4):0
+ let taken=s.foe?strike(quest.enemy+' · Riposte',5,15,6,4):0
  s.hp=Math.max(0,s.hp-taken)
  s.turn++
  let detail=rows.map(r=>r.label+' · '+(!r.sides?'Automatique':r.dice.join(' + ')+' + '+r.bonus+(r.target?' contre '+r.target+(r.hit?' (touché)':' (raté)'):' = '+r.dice.reduce((a,b)=>a+b,r.bonus)))).join('\n')
  move('Tour '+turn+'\n'+detail,!s.hp?'lost':s.foe?'fight':'bell',dealt+' dégâts infligés · '+taken+' subis.')
  showRolls('Tour '+turn+' · Combat',rows)
 }
-const cast={
+const originalCast={
  mother:{name:'La mère de Lou',hello:'Ne lui donnez pas mon nom. J’ai déjà eu le malheur de lui donner celui de ma fille.',topics:[
  ['Lou','Où est Lou ?','lou|fille|enfant|petite','Chez ma sœur, au bout de la rue. Elle dormait quand je suis partie. Le médecin dit que c’est bon signe. Il disait la même chose de l’aînée.'],
  ['Le soulier','À qui est ce soulier ?','soulier|chaussure|a[iî]nee|soeur','À ma grande. Elle l’avait caché sous mon oreiller pour que je reste à la maison. Ce soir-là, j’ai quand même pris mon service.'],
@@ -157,7 +153,144 @@ const cast={
  ['La cloche','Et si je brise la cloche ?','bris|cass|cloche|detru|gueri','Les malades reprendront leurs maux. Les morts, eux, ne reviendront pas.'],
  ['Votre part','Et vous, que donneriez-vous ?','donne|part|volontaire|prix|payer|offr|aider','Un mois. Un an, s’il le faut. Mais dites-leur d’abord ce que j’ai fait. Je veux qu’ils m’entendent.']]}
 }
-function npc(){return ({gate:'mother',echo:'mother',cellar:'brijit',bell:'healer'})[s.at]}
+const contracts=[
+ {title:'Le prix du miracle',goal:'Découvrir le prix des guérisons et décider du sort de Lou.',kind:'Enquête',key:'brijit-miracle-v1',enemy:'Gardien',hp:24,scenes:original,cast:originalCast},
+ {title:'La vitrine vide',kind:'Cambriolage',key:'brijit-verre-v1',goal:'Sortir une prisonnière de la collection de Vasago sans lui céder ton reflet.',enemy:'Huissier',hp:27,
+ scenes:{
+ gate:['Salle des ventes','Lot nº 13','Un commissaire-priseur retire le drap. La vitrine est vide. Dans le verre, pourtant, ton reflet a les cheveux gris. Il frappe du poing. La bague à son doigt est celle de la femme assise devant toi.','« J’ai compté les âmes dans cette salle, ti’pitite. Il y en a une de trop. » — Gran Brijit'],
+ catalog:['Les archives','Une faute d’inventaire','La notice décrit un miroir provenant de la Tour Collectionneuse. Tu reconnais la spirale de Vasago. À la rubrique « contenu », une main a écrit « l’acheteur ». La plume du clerc corrige toute rature.'],
+ glass:['Derrière le rideau','Le côté froid','Tu poses ta paume sur la vitre. Une vieille femme apparaît à la place de ton reflet. Elle écrit dans la buée, à l’envers. « Ne laisse surtout pas ma fille enchérir. »'],
+ cellar:['Sous le marteau','Adjugé…','La jeune femme lève sa pancarte. Un huissier en verre coulé vient chercher sa signature. Sous son habit, son cœur bat au rythme du marteau.'],
+ fight:['La tribune','L’huissier de verre','L’huissier décroche sa mâchoire. Ta propre voix en sort, récitant les clauses de ton premier pacte.'],
+ bell:['Le règlement','Au porteur','Le lot a changé de mains. Il suffit de nommer un acheteur pour libérer la vieille femme. Dans la salle, personne ne se souvient du visage du précédent.'],
+ swap:['Épilogue','De mère en fille','La vieille femme tombe dans tes bras. De l’autre côté du verre, sa fille lui fait signe de sourire. Elle a enfin réussi à lui rendre ses années de liberté.'],
+ seal:['Épilogue','Invendu','Tu scelles le lot dans la cire funéraire de Brijit. Chaque dimanche, la fille vient raconter sa semaine à sa mère. Le verre se couvre de buée quand elles rient.'],
+ trick:['Épilogue','Acquisition remarquable','Tu inscris la Tour Collectionneuse comme acheteuse de son propre miroir. Le verre se remplit d’un interminable escalier de vitrines. La vieille femme en sort pieds nus, avec un numéro de vestiaire entre les dents.'],
+ lost:['Contrat interrompu','Nouvelle acquisition','Brijit t’arrache au verre. Ton reflet y reste assez longtemps pour te regarder partir.']},
+ people:{gate:'lea',glass:'ida',cellar:'lea',bell:'ida'},
+ cast:{
+ lea:{name:'Léa',hello:'Si vous êtes venue pour le miroir, je vous en prie, dites-moi combien vous voulez.',topics:[
+ ['La bague','Qui portait cette bague ?','bague|mere|famille','Ma mère. Je la lui ai passée au doigt hier, à travers la vitre. Mon bras a mis une heure à ressortir.'],
+ ['Le prix','Combien offres-tu ?','prix|argent|combien|encher','Tout. J’ai vendu la maison. Le clerc a ri quand je lui ai montré mes pièces.'],
+ ['Le clerc','Où est le clerc ?','clerc|plume|registre','Aux archives. Il a fait acheter un pupitre à la maison de vente elle-même. Je ne savais pas qu’un bâtiment pouvait posséder quelque chose.']]},
+ ida:{name:'Ida',hello:'Ne me regarde pas dans les yeux. Regarde ma bouche. Ici, même les larmes vont dans le mauvais sens.',topics:[
+ ['Vasago','Tu as vu Vasago ?','vasago|tour|spirale','J’ai vu son escalier. Les marches pliaient sous mes pieds comme des langues.'],
+ ['Léa','Que veux-tu pour ta fille ?','fille|lea|veux','Qu’elle rentre. Qu’elle vieillisse. Je ne la laisserai pas passer trente ans à me voir rajeunir.'],
+ ['Le marché','Qui peut acheter le lot ?','achat|achet|lot|nom','Tout ce qui possède déjà une collection. Tu en connais une, toi aussi. Je le vois à ta façon de compter les issues.']]}
+ },
+ paths:{
+ gate:[['Consulter le catalogue','catalog'],['Approcher la vitre','glass']],
+ catalog:[['Imiter la signature du clerc','cellar','Tromperie',8,14,'Tu obtiens un acte au nom de la Tour.','La plume sonne l’alarme.','fight'],['Emporter la notice','glass']],
+ glass:[['Lire le reflet du sceau','cellar','Arcanes',5,13,'Le sceau accepte une personne morale. La Tour peut acheter.','La buée efface les lettres.','cellar'],['Rejoindre Léa','cellar']],
+ cellar:[['Faire monter les enchères en imitant le marteau','bell','Représentation',8,15,'L’huissier se tourne vers le mauvais rang.','Il se jette sur toi.','fight'],['Intercepter l’huissier','fight']],
+ bell:[['Accepter le choix de Léa','swap'],['Retirer le miroir de la vente','seal'],['Faire enchérir la Tour elle-même','trick','indice']]}
+ },
+ {title:'Les noms sous la peau',kind:'Exfiltration',key:'brijit-encre-v1',goal:'Mettre six fugitifs à l’abri avant que leur ancien geôlier ne les rappelle.',enemy:'Pisteur',hp:30,
+ scenes:{
+ gate:['Les bains de minuit','Le septième peignoir','Six personnes se cachent dans les bains fermés. Elles ont toutes le même numéro tatoué au poignet. Sur le septième peignoir, encore humide, une broderie te coupe le souffle. « Fili ».','« Avant de sortir ton couteau, demande-leur ce qu’ils veulent garder. » — Gran Brijit'],
+ bath:['Le bassin','Une peau de papier','La chaleur rend les marques lisibles. Tu reconnais la notation des laboratoires de Zyn’Dar. Le nom de chaque fugitif se termine sur le bras de son voisin. Ils doivent rester ensemble pour se souvenir les uns des autres.'],
+ linen:['La lingerie','Une couture récente','Tu retournes le peignoir. Le fil est neuf. Un garçon te regarde depuis la corbeille à linge, une aiguille serrée entre les lèvres. « Je savais que tu viendrais si tu voyais ça. »'],
+ cellar:['Les étuves','Le sifflet','Un coup de sifflet. Six poignets se lèvent. Une créature de cuir et de craie gratte au seuil. Le garçon désigne le conduit de vapeur.'],
+ fight:['Les étuves','Le pisteur','Le pisteur dessine sur les dalles un cercle que tu as déjà vu brûler sur ta peau. Sa craie crisse.'],
+ bell:['La sortie des bains','Le registre vivant','Au matin, les six seront rappelés par leurs marques. La chaux peut les effacer avec tous leurs souvenirs communs. S’ils restent liés, Brijit peut les cacher dans son domaine, loin des vivants.'],
+ forget:['Épilogue','Six inconnus','Tu verses la chaux. Au petit jour, une femme tend la main à son époux pour l’aider à descendre du bac. Il la remercie en la vouvoyant.'],
+ hide:['Épilogue','La table des absents','Brijit leur dresse une table pour six. Une fois par an, à la fête des morts, ils pourront revenir en ville. Ce soir ils trinquent, chacun au nom de son voisin.'],
+ stitch:['Épilogue','Le septième nom','Le garçon recoud les noms sur le peignoir avec le fil qui lui a servi à t’appeler. Au matin, le vêtement se lève et s’en va, seul, répondre au sifflet. Les six s’embrassent.'],
+ lost:['Contrat interrompu','Le rappel','Quand tu reprends connaissance, il reste six ronds secs sur les dalles mouillées.']},
+ people:{gate:'syl',bath:'syl',linen:'min',cellar:'min',bell:'syl'},
+ cast:{
+ syl:{name:'Sylve',hello:'Si vous savez retirer ces marques, attendez que mon mari soit là pour m’entendre dire oui.',topics:[
+ ['Le numéro','Qui vous a marqués ?','marqu|numero|qui|zyn','Un apprenti. Il lisait sur un cahier si vieux que le cuir tombait en poussière.'],
+ ['Ton mari','Comment s’appelle ton mari ?','mari|epoux|nom','Tourne mon poignet vers la lampe. Là. C’est écrit de sa main à lui.'],
+ ['Le prix','Que refuses-tu de perdre ?','perdre|prix|souvenir|oubl','On a mis neuf ans à avoir une plaisanterie que personne d’autre ne comprend. Ça vaut combien, à ton avis ?']]},
+ min:{name:'Min',hello:'Je sais coudre. Je sais aussi mentir. Les deux me nourrissent.',topics:[
+ ['Fili','Où as-tu appris ce nom ?','fili|nom|appris','Sur la doublure d’un vieux sac de blanchisserie. Quelqu’un avait écrit « Si elle a pu sortir, nous aussi ».'],
+ ['Le fil','Comment as-tu cousu mon nom ?','fil|cous|aiguille','J’ai piqué au travers d’une lettre du registre. Depuis, le fil se tend vers toi.'],
+ ['Le sifflet','Qui siffle ?','siffle|pisteur|chasse','Le pisteur. Il ramène tout ce qui porte un numéro. Une fois il a rapporté une serviette.']]}}
+ ,paths:{
+ gate:[['Reconstituer les numéros dans le bain','bath'],['Chercher la personne qui a brodé Fili','linen']],
+ bath:[['Recopier les marques sur une serviette','cellar','Arcanes',5,14,'La serviette répond au rappel. Le lien peut changer de support.','Les lettres fondent.','linen'],['Examiner la lingerie','linen']],
+ linen:[['Convaincre Min de montrer son point secret','cellar','Persuasion',8,14,'Tu apprends à transférer une marque sur le tissu.','Min avale le fil et détale.','cellar'],['Faire évacuer les bains','cellar']],
+ cellar:[['Ouvrir les vannes pour brouiller la piste','bell','Discrétion',4,12,'Le pisteur se perd dans le brouillard.','Il te repère au son de tes pas.','fight'],['Retenir la créature','fight']],
+ bell:[['Effacer les marques et les souvenirs','forget'],['Demander asile à Gran Brijit','hide'],['Coudre les six noms sur le peignoir','stitch','indice']]}
+ },
+ {title:'Le dernier rappel',kind:'Duel de bardes',key:'brijit-rappel-v1',goal:'Découvrir pourquoi une morte remonte sur scène chaque soir et décider de sa dernière chanson.',enemy:'Souffleur',hp:21,
+ scenes:{
+ gate:['Théâtre des Trois Sous','La morte chante faux','On a enterré la chanteuse hier. Ce soir, elle salue sous les bravos. À chaque rappel, un spectateur perd sa voix. Une fillette muette vend des bouquets à l’entrée.','« Ce soir, ma fille, je te paie pour te faire huer. » — Gran Brijit'],
+ pit:['La fosse','Quatre mesures volées','Le chef bat quatre temps. La chanteuse en chante trois. Au quatrième, une bouche s’ouvre dans le plancher et aspire le souffle du public.'],
+ room:['La loge','La chanson sans fin','Sur le miroir, une partition écrite au rouge à lèvres. La dernière mesure est vide. Une main a effacé les paroles à force de les caresser.'],
+ cellar:['Les planches','À toi la scène','Le directeur te pousse sous la rampe. « Un duo, mesdames ! » Le souffleur sous tes pieds arme un piège à loups en forme de clé de sol.'],
+ fight:['Sous la rampe','Le souffleur','La chose projette les cris de la salle en éclats de verre. Elle reprend son souffle entre chaque attaque.'],
+ bell:['Le rideau','Encore une fois','Tu tiens le dernier accord. La morte te demande de le prolonger jusqu’à ce que sa fille, la petite fleuriste, reconnaisse la berceuse. Les lèvres des spectateurs remuent en silence.'],
+ hush:['Épilogue','Silence en salle','Tu étouffes la dernière note. Les voix reviennent. La fleuriste grimpe sur les planches et ferme les yeux de sa mère avec deux pétales de rose.'],
+ encore:['Épilogue','Une chambre pour deux','Tu prolonges l’accord. La petite reconnaît sa mère et elles dansent. Personne dans la salle ne pourra jamais raconter à voix haute ce qu’il a vu.'],
+ coda:['Épilogue','La mesure de silence','Tu bats le quatrième temps du talon sans chanter. La fillette répond en frappant deux fois le bois de sa corbeille. Sa mère sourit. Le public retrouve la parole et, pour une fois, se tait.'],
+ lost:['Contrat interrompu','Extinction de voix','Tu te réveilles dans la loge, incapable de fredonner. Une affiche annonce déjà ton premier concert posthume.']},
+ people:{gate:'dir',pit:'dir',room:'eva',cellar:'dir',bell:'eva'},
+ cast:{
+ dir:{name:'Orso',hello:'Vous avez une voix magnifique. Nous acceptons aussi les dons.',topics:[
+ ['Les bénéfices','Combien rapporte une morte ?','mort|argent|rapport|prix','Elle fait salle comble et ne réclame plus sa part. Je paie tout de même les fleurs.'],
+ ['La fosse','Qui dirige la fosse ?','fosse|souffl|chef','Le souffleur. Il vit sous les lattes depuis bien avant moi. Ne frappez jamais du pied près de sa trappe.'],
+ ['La fleuriste','Pourquoi cette enfant ne parle-t-elle pas ?','fille|enfant|fleur','Premier rang, le soir de la première. Sa mère lui avait réservé la meilleure place.']]},
+ eva:{name:'Éva',hello:'Je n’ai plus de poumons. Alors dis-moi pourquoi j’ai encore le trac.',topics:[
+ ['La berceuse','Comment finit ta berceuse ?','fin|berceuse|chant','Je m’arrêtais juste avant la fin. Deux petits coups sur la cloison me disaient qu’elle ne dormait pas encore.'],
+ ['Les rappels','Pourquoi reviens-tu ?','reviens|rappel|mort|encore','Ils crient encore. Et moi, pauvre idiote, je crois chaque soir entendre sa voix parmi les autres.'],
+ ['La petite','Ta fille est là.','fille|petite|fleur','Elle vend des roses ? Alors elle a faim. Elle déteste les épines.']]}}
+ ,paths:{
+ gate:[['Suivre le rythme dans la fosse','pit'],['Se glisser dans la loge','room']],
+ pit:[['Compter les silences','cellar','Perception',4,12,'Deux petits coups dans la corbeille répondent au quatrième temps.','Tu perds la mesure et rejoins la loge.','room'],['Chercher la partition','room']],
+ room:[['Compléter la mesure sans une note','cellar','Représentation',8,15,'Deux coups sourds suffisent. Éva se retourne.','Le directeur te réclame.','cellar'],['Accepter le duo','cellar']],
+ cellar:[['Faire huer le directeur par le public','bell','Tromperie',8,14,'Le souffleur avale un sifflet de trop et s’étrangle.','Le public applaudit de plus belle.','fight'],['Descendre sous les planches','fight']],
+ bell:[['Couper la chanson','hush'],['Accorder un dernier rappel','encore'],['Laisser la fleuriste finir le morceau','coda','indice']]}
+ }]
+const numerals=['I','II','III','IV']
+const readLocal=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
+const saves=contracts.map(x=>readLocal(x.key))
+let current=saves.findIndex(x=>x?.pending)
+if(current<0)current=Number(readLocal('brijit-active'))||0
+let quest,scenes,cast,saveId,s,key='',model='',busy=false
+const initial=()=>({at:'gate',hp:30,foe:quest.hp,slots:2,turn:1,clue:false,log:[],note:''})
+function selectContract(i){
+ const mode=s?.faust
+ if(s)saves[current]=s
+ current=i;quest=contracts[i];scenes=quest.scenes;cast=quest.cast;saveId=quest.key
+ s=saves[i]||initial()
+ if(mode!==undefined)s.faust=mode
+ try{localStorage.setItem('brijit-active',JSON.stringify(i))}catch{}
+ $('number').textContent='Contrat '+numerals[i]+' · Hors canon'
+ $('contractTitle').textContent=quest.title
+ $('intent').value=''
+ document.title=quest.title+' · Gran Brijit'
+}
+function library(){
+ if(s.pending||busy)return
+ openPanel('Les contrats de Gran Brijit')
+ line('panel','Chaque aventure est indépendante. Ta progression est conservée sur cet appareil.')
+ contracts.forEach((q,i)=>{
+ const state=i===current?s:saves[i]
+ const status=state?.at==='lost'?'Échec':state&&['fight','gate','cellar','bell','echo','pit','room','linen','bath','catalog','glass'].includes(state.at)?(state.log.length?'En cours':'Disponible'):state?'Terminé':'Disponible'
+ const b=btn('panel',numerals[i]+' · '+q.title,()=>{$('modal').close();selectContract(i);render();window.scrollTo(0,0)},['scale','eye','blade','star'][i],q.kind+' · '+(current===i?'Actif · ':'')+status)
+ lineInto(b.querySelector('span'),q.goal,'div').className='pitch'
+ })
+}
+function choices(){return (quest.paths?.[s.at]||[]).filter(a=>a[2]!=='indice'||s.clue)}
+function destinations(){
+ if(current)return [...new Set([s.at,...choices().flatMap(a=>[a[1],a[7]]).filter(Boolean)])]
+ return ({gate:['gate','echo','cellar','fight'],echo:['echo','cellar','fight'],cellar:['cellar','fight','bell'],bell:['bell','break','ring',...(s.clue?['give']:[]),...(s.song?['chorus']:[])]})[s.at]
+}
+function contractActions(c){
+ if(s.clue&&s.at!=='bell')line('story','✧ Indice découvert · Nouvelle issue possible','em')
+ for(const [label,to,skill,bonus,dc,ok,miss,no] of choices()){
+  const roll=!!dc
+  c(roll?'star':to==='fight'?'blade':skill?'scale':'go',label,roll?skill+' +'+bonus+' · DD '+dc:skill?'Grâce à ton indice':to==='fight'?'Combat':'',()=>{
+   if(roll)test(skill,bonus,dc,[to,ok,to==='cellar'],[no,miss])
+   else move(label,to)
+  })
+ }
+}
+selectContract(current)
+$('contracts').onclick=library
+function npc(){if(current)return quest.people[s.at];return ({gate:'mother',echo:'mother',cellar:'brijit',bell:'healer'})[s.at]}
 function bubble(name,text,mine=false){
  let p=document.createElement('p');if(mine)p.className='mine'
  lineInto(p,name,'em');p.append(text);$('thread').append(p);$('thread').scrollTop=$('thread').scrollHeight;return p
@@ -179,7 +312,7 @@ function localReply(n,q,history){
  let t=q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
  let topic=n.topics.find(x=>x[1]===q)||n.topics.find(x=>new RegExp(x[2]).test(t))
  if(topic)return topic[3]
- if(/bonjour|bonsoir|salut|philippa/.test(t))return ['Ah… vous me voyez enfin.','Te voilà, ti’pitite.','Vous arrivez juste avant la sonnerie.'][['mother','brijit','healer'].indexOf(npc())]
+ if(/bonjour|bonsoir|salut|philippa/.test(t))return n.hello||['Ah… vous me voyez enfin.','Te voilà, ti’pitite.','Vous arrivez juste avant la sonnerie.'][['mother','brijit','healer'].indexOf(npc())]
  if(/merci|revoir/.test(t))return 'Allez. Il reste peu de temps.'
  if(/suite|encore|plus|continue/.test(t))return n.topics.find(x=>!history.some(h=>h.a===x[3]))?.[3]||'Je vous ai dit tout ce que je savais.'
  return 'Je ne comprends pas… Vous pouvez préciser ?'
@@ -209,13 +342,14 @@ async function speak(q){
 $('chat').oncancel=e=>{if(busy)e.preventDefault()}
 function render(){
 let [place,title,body,quote]=scenes[s.at];$('place').textContent=place;$('title').textContent=title;$('actions').replaceChildren();$('story').replaceChildren();$('info').textContent=''
-$('speakers').replaceChildren();if(npc())btn('speakers',({mother:'Parler à la mère de Lou',healer:'Parler au guérisseur',brijit:'Parler à Gran Brijit'})[npc()],openChat,'talk').id='speak'
+$('speakers').replaceChildren();if(npc())btn('speakers',current?'Parler à '+cast[npc()].name:({mother:'Parler à la mère de Lou',healer:'Parler au guérisseur',brijit:'Parler à Gran Brijit'})[npc()],openChat,'talk').id='speak'
 if(s.note)line('story',s.note,'blockquote')
 line('story',body);if(quote)line('story',quote,'blockquote')
 $('stats').textContent=s.hp+'/30 PV  ·  '+s.slots+'/2 sorts'
 let c=(k,label,sub,fn)=>btn('actions',label,fn,k,sub)
 $('free').hidden=false;$('free').style.display='flex'
-if(s.at==='gate'){
+if(current&&quest.paths[s.at])contractActions(c)
+else if(s.at==='gate'){
 c('talk','Approcher la mère','Persuasion +8 · DD 13',()=>test('La mère',8,13,['cellar','« Lou est ma seconde fille. Le sacristain disait qu’un volontaire pouvait prendre sa place. »',true],['cellar','Elle fuit. Tu la suis jusqu’à une trappe.']))
 c('eye','Étudier la cloche','Arcanes +5 · DD 14',()=>test('La cloche',5,14,['cellar','Tu déchiffres le rite. Une année offerte librement peut remplacer une vie volée.',true],['cellar','La vibration te conduit sous la chapelle.']))
 c('star','Écouter entre deux sonneries','Barde · Souvenir de Philippa',()=>move('Deux battements','echo'))
@@ -228,22 +362,22 @@ c('talk','Imiter la voix du sacristain','Tromperie +8 · DD 15',()=>test('Imitat
 c('eye','Se faufiler derrière les cierges','Discrétion +4 · DD 12',()=>test('Infiltration',4,12,['bell','Tu passes sans bruit.'],['fight','Une bougie tombe.']))
 c('blade','Dégainer la rapière','Combat',()=>move('Défi','fight'))
 }else if(s.at==='fight'){$('free').style.display='none';
-line('story','Tour '+s.turn+' · Gardien '+s.foe+'/24 PV · Philippa '+s.hp+'/30 PV')
+line('story','Tour '+s.turn+' · '+quest.enemy+' '+s.foe+'/'+quest.hp+' PV · Philippa '+s.hp+'/30 PV')
 c('blade','Frapper à la rapière','+7 au toucher · 1d8 + 5',()=>attack(false))
 if(s.slots)c('star','Décharge du pacte','1 sort · 2d10 + 6 · touche automatiquement',()=>attack(true))
-c('go','Battre en retraite','Retour à la crypte',()=>move('Repli','cellar','Tu te glisses entre les cierges.'))
+c('go','Battre en retraite',scenes.cellar[0],()=>move('Repli','cellar','Tu te mets à couvert.'))
 }else if(s.at==='bell'){
 c('blade','Briser la cloche','Rendre leurs maux aux guéris',()=>move('Cloche brisée','break'))
 c('scale','Laisser sonner','Sacrifier Lou',()=>move('Le sacrifice','ring'))
 if(s.song)c('talk','Faire entendre Lou aux malades','Contrechant · Demander des volontaires',()=>move('Douze voix','chorus'))
 if(s.clue)c('star','Offrir un an de ta vie','Rite découvert',()=>move('Une année offerte','give'))
-}else{$('free').style.display='none';c('book','Lire le journal','',journal);c('go','Rejouer le contrat','',reset)}
+}else{$('free').style.display='none';c('scale','Choisir un autre contrat','',library);c('book','Lire le journal','',journal);c('go','Rejouer le contrat','',reset)}
 try{localStorage.setItem(saveId,JSON.stringify(s))}catch{$('info').textContent='Sauvegarde locale indisponible.'}
 }
 function openPanel(h){$('heading').textContent=h;$('panel').replaceChildren();$('modal').showModal()}
 $('close').onclick=()=>$('modal').close()
 function reset(){if(confirm('Recommencer et effacer cette partie ?')){s=initial();$('intent').value='';$('modal').close();render()}}
-function journal(){openPanel('Journal du contrat');line('panel','Découvrir le prix des guérisons et décider du sort de Lou.');for(let entry of s.log)line('panel',entry);if(Object.hasOwn(scenes,s.at))line('panel',scenes[s.at][1]);btn('panel','Recommencer',reset,'go')}
+function journal(){openPanel('Journal du contrat');line('panel',quest.goal);for(let entry of s.log)line('panel',entry);if(Object.hasOwn(scenes,s.at))line('panel',scenes[s.at][1]);btn('panel','Recommencer',reset,'go')}
 btn('nav','Journal',journal,'book')
 btn('nav','Philippa',()=>{openPanel('Philippa Rougetoison');line('panel','Demi-elfe drow · Occultiste 8 / Barde 3 · Championne de Gran Brijit');line('panel','Règles simplifiées pour cet essai hors canon. CA 15, 30 PV, deux décharges. Les jets et les dégâts sont calculés dans le jeu. Sauvegarde sur ce navigateur.');$('panel').insertAdjacentHTML('beforeend','<a target="_blank" rel="noopener" href="https://goldfox-bot.github.io/Rollplay/le-fleau-de-la-balance/">Consulter le codex ↗</a>')},'person')
 const api='https://generativelanguage.googleapis.com/v1beta/'
@@ -256,9 +390,10 @@ $('modal').onclose=()=>$('panel').replaceChildren()
 btn('nav','MJ',config,'star')
 $('free').onsubmit=async e=>{e.preventDefault();if(busy)return;if(s.at==='fight'){$('info').textContent='Choisis une manœuvre de combat ci-dessus.';return}if(!key)return config()
 const input=$('intent').value.trim();if(!input)return;busy=true;$('info').textContent='Le MJ réfléchit…';document.querySelectorAll('button').forEach(b=>b.disabled=true)
-try{let allowed={gate:['gate','echo','cellar','fight'],echo:['echo','cellar','fight'],cellar:['cellar','fight','bell'],bell:['bell','break','ring',...(s.clue?['give']:[]),...(s.song?['chorus']:[])]}[s.at]
-let prompt='Tu es MJ de dark fantasy. Philippa est une barde et occultiste drow. Réponds en français, 60 mots maximum. Incarne les PNJ, résous librement son action, sans décider pour elle ni changer ses stats. La cloche guérit en sacrifiant des enfants. Indice possible avant le sanctuaire : une année offerte peut remplacer une vie. Renvoie uniquement JSON {"texte":"conséquence","lieu":"identifiant","indice":false}. Reste sur place si nécessaire. Lieux possibles et descriptions '+JSON.stringify(allowed.map(id=>[id,scenes[id]]))+' État '+JSON.stringify({...s,chats:undefined,log:s.log.slice(-6)})+' Action '+input
+try{let allowed=destinations()
+let prompt='Tu es MJ de dark fantasy. Philippa est une barde et occultiste drow. Réponds en français, 60 mots maximum. Incarne les PNJ, résous librement son action, sans décider pour elle ni changer ses stats. Contrat : '+quest.title+' — '+quest.goal+' Ne révèle aucune issue cachée. Renvoie uniquement JSON {"texte":"conséquence","lieu":"identifiant","indice":false}. Reste sur place si nécessaire. Lieux possibles et descriptions '+JSON.stringify(allowed.map(id=>[id,scenes[id]]))+' État '+JSON.stringify({...s,chats:undefined,log:s.log.slice(-6)})+' Action '+input
 let data=await request(model+':generateContent',key,{contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}});let out=JSON.parse(data.candidates[0].content.parts.at(-1).text);if(typeof out.texte!=='string'||!out.texte.trim()||!allowed.includes(out.lieu))throw Error('Réponse invalide');if(out.indice===true&&s.at!=='bell')s.clue=true;$('intent').value='';move(input,out.lieu,out.texte.slice(0,900))
 }catch(err){$('info').textContent=(/^(Quota|Accès)/.test(err.message)?err.message:'MJ indisponible.')+' Partie conservée. Utilise les choix proposés.'}finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}}
 render()
 </script></html>
+
