@@ -51,7 +51,7 @@ aside{position:relative}#contracts{position:absolute;top:18px;left:5vw;backgroun
 <header><div class="brand" id="brand">Gran Brijit</div><nav id="nav"></nav></header>
 <main><aside><button id="contracts">☷　Contrats · 4</button><small id="number"></small><h1 id="contractTitle"></h1></aside>
 <article><small id="place"></small><h2 id="title"></h2><section aria-live="polite" id="story"></section><div id="actions"></div>
-<div id="speakers"></div><form id="free"><input aria-label="Action libre" id="intent" maxlength="450" placeholder="Examiner, parler, chercher…" required><button aria-label="Envoyer au MJ" id="send"></button></form><div id="info" role="status"></div></article></main>
+<div id="speakers"></div><form id="free"><input aria-label="Action libre" id="intent" maxlength="450" placeholder="Que dis-tu ou que fais-tu ?" required><button aria-label="Envoyer au MJ" id="send"></button></form><div id="info" role="status"></div></article></main>
 <footer><strong>Philippa Rougetoison</strong><div class="extra">Occultiste 8 · Barde 3</div><span id="stats"></span></footer>
 <dialog id="modal"><button id="close" aria-label="Fermer">×</button><h3 id="heading"></h3><div id="panel"></div></dialog>
 <dialog id="rolls" aria-labelledby="rolltitle"><small>Table de jeu</small><h3 id="rolltitle"></h3><div id="results"></div><button id="next" autofocus>Continuer</button></dialog>
@@ -75,7 +75,7 @@ break:['Épilogue','Le silence','Lou ouvre les yeux. Dans la cour, les guérison
 ring:['Épilogue','Une dette de plus','La cloche sonne. Un aveugle voit le jour pour la première fois. Sur la cire, le nom de Lou disparaît. Brijit attend que tu prononces son nom.'],
 give:['Épilogue','Le prix consenti','Tu noues le fil à ton poignet. Une mèche de tes cheveux blanchit. Lou respire encore et les malades gardent leur santé. Pour la première fois, le guérisseur entend la cloche se fendre.']}
 const die=n=>1+Math.floor(Math.random()*n)
-function move(name,to,note=''){s.log.push(name+'\n'+note);s.at=to;s.note=note;render()}
+function move(name,to,note=''){if(s.lastInput!==name)delete s.lastInput;s.log.push(name+'\n'+note);s.at=to;s.note=note;render()}
 function showRolls(title,rows){
  $('rolltitle').textContent=title
  $('results').replaceChildren()
@@ -324,11 +324,67 @@ function refreshTopics(){
  for(let [label,q] of n.topics)if(!s.chats?.[id]?.some(m=>m.q===q))btn('topics',label,()=>speak(q))
  if(!s.faust&&!key)for(let [label,q] of social(id))btn('topics',label,()=>speak(q))
 }
-function react(n,q,h){
- let id=npc(),v=voices[id],b=bond(id),t=normalize(q)
- let exact=n.topics.findIndex(x=>x[1]===q),topic=exact>=0?exact:n.topics.findIndex(x=>new RegExp(x[2]).test(t))
- let k=social(id).find(x=>x[1]===q)?.[2]
- if(!k&&exact<0)k=/menac|tuer|frappe|traine devant|egorge/.test(t)?'press':/pardon|desole|excuse/.test(t)?'sorry':/promets|rassur|confiance|ecoute|n.aie pas peur/.test(t)?'kind':/secret|cache|avoue/.test(t)?'secret':''
+const moods={
+ mother:['J’ai froid. J’ai laissé mon manteau sur le lit de Lou avant de partir. Je pensais rentrer avant qu’elle se réveille. Vous avez l’heure ?','Je tiens debout. C’est déjà mieux que ce matin. Merci de vous en soucier.','J’ai peur de rentrer et de trouver ma sœur sur le pas de la porte. La dernière fois, elle m’attendait là.'],
+ brijit:['J’ai un cigare humide et une protégée qui s’inquiète pour la Mort. J’ai connu de pires matins, ti’pitite.','Mieux depuis que tu as cessé de courir droit devant toi.','J’ai peur des vivants qui se croient quittes parce qu’ils ont payé.'],
+ healer:['Je ne sens plus mes doigts. Pour un chirurgien, c’est assez vexant.','Un peu mieux. La corde a pris du jeu.','J’ai peur de ce que me demandera mon fils quand il saura.'],
+ lea:['J’ai mal au ventre. Le bruit du marteau me fait sursauter à chaque fois.','Je respire un peu mieux, merci.','Et si elle ne voulait plus sortir ?'],
+ ida:['J’ai faim. C’est curieux. Je ne me souvenais plus de ce que ça faisait.','Ta voix me fait du bien.','J’ai peur que Léa vieillisse ici à son tour.'],
+ syl:['J’ai la peau à vif. Quelqu’un a frotté mon poignet avec du sel cette nuit.','Ça brûle moins quand on parle.','Je me demande si je reconnaîtrai mon mari demain.'],
+ min:['Ça va. Enfin, si tu connais un endroit où dormir sans sifflet, je prends.','Je n’ai presque plus les mains qui tremblent.','J’ai peur qu’un jour ils me donnent un numéro à moi aussi.'],
+ dir:['Le dos me tue. Tu as déjà porté un cercueil le matin et dirigé une première le soir ?','Je préférerais une salle pleine.','Que le rideau tombe et que personne ne réclame la suite.'],
+ eva:['Je cherche mon pouls depuis tout à l’heure. J’oublie à chaque fois.','Quand tu me parles, j’oublie un peu la terre que j’ai dans la bouche.','J’ai peur que ma petite ait oublié notre chanson.']
+}
+const aboutOthers={mother:[0,1],brijit:[0,1],healer:[1,0],lea:[0,1],ida:[1,0],syl:[1,0],min:[0,1],dir:[2,0],eva:[2,0]}
+function parseLine(id,q,b={}){
+ const n=cast[id]
+ const raw=normalize(q).replace(/[’'-]/g,' ').replace(/\s+/g,' ').trim()
+ const direct=n.topics.findIndex(x=>x[1]===q)
+ if(direct>=0)return 'topic'+direct
+ const fixed=social(id).find(x=>x[1]===q)
+ if(fixed)return fixed[2]
+ const hello=/^(bonjour|salut|bonsoir|coucou|bien le bonjour)\b/.test(raw)
+ let t=raw.replace(/^(bonjour|bonsoir|salut|coucou|bien le bonjour)\b[ ,]*/,'')
+ if(hello)t=t.replace(/^(?:(?:la |madame |chere )?mere de lou|madame|monsieur|gran brijit|lea|ida|min|sylve|orso|eva|guerisseur)\b[ ,.!]*/,'')
+ if(/^(?:et )?(?:elle|lui|lou|il|ta fille|votre fille|ta mere|votre mere|votre mari|ton mari)\s*[?!.]*$/.test(t)||/comment (?:va|se porte|se sent) (?:elle|il|lou|ta |ton |votre )|(?:lou|elle|il|ta fille|votre fille) va (?:bien|comment)/.test(t))return 'other'
+ if(/comment (?:tu|vous|allez|vas|te |vous sentez)|(?:ca|tu|vous) (?:va|vas|allez|tiens|tenez)\b|(?:vous|tu) (?:sentez|sens|etes blesse|es blesse)|la forme|et (vous|toi)\b|tout va bien|quel est votre etat/.test(t))return 'mood'
+ if(/de quoi (?:avez|as|vous|tu)|vous (?:fait|avez) peur|tu as peur|inquiet|effraie/.test(t))return 'worry'
+ if(id==='mother'&&b.last==='mood'&&/heure|midi|minuit|montre|je ne sais pas/.test(t))return 'hour'
+ if(/^(pourquoi|comment ca|qu.est ce que tu veux dire|que voulez vous dire|raconte|continue|et ensuite|c.est a dire)\b/.test(t)&&b.last)return 'follow'
+ if(/(?:ne |n |sans |jamais |pas |aucune |evite |refuse ).{0,34}(?:menac|tuer|frapp|mal |bless|violent|egorg)|aucun mal|pas de mal|rien a craindre/.test(t))return 'kind'
+ if(/qui (?:vous |te |t |l )?(?:a |avait )?(?:menac|frapp|tu[eé])|(?:on|il|elle) (?:vous |te )?(?:menac|frapp)/.test(t))return 'worry'
+ if(/(?:je |vais |te |vous |sinon |ou |j |de ).{0,14}(?:menac|tuer|tue\b|frapp|traine devant|egorg)|tu vas mourir/.test(t))return 'press'
+ if(/pardon|desole|excuse/.test(t))return 'sorry'
+ if(/promets|rassur|confiance|ecoute|n aie pas peur|courage|je suis la|prendre (?:ta|votre) main|je (?:lui |te |vous )?tends/.test(t))return 'kind'
+ if(/secret|que (?:me )?cache|avoue|dis moi la verite/.test(t))return 'secret'
+ if(/merci|au revoir|adieu/.test(t))return 'bye'
+ if(hello&&!t.replace(/[. !?]/g,''))return 'hello'
+ const topic=n.topics.findIndex(x=>new RegExp('(?:^|[^a-z])(?:'+x[2]+')').test(t))
+ if(topic>=0)return 'topic'+topic
+ return 'unknown'
+}
+function respond(id,q,kind){
+ const n=cast[id],b=bond(id),v=voices[id],prior=b.last
+ function mark(x){if(b.seen.includes(x))return false;b.seen.push(x);return true}
+ const hello=/^(bonjour|salut|bonsoir)\b/i.test(q.trim())?(normalize(q).startsWith('bonsoir')?'Bonsoir. ':'Bonjour. '):''
+ if(kind!=='unknown')b.last=kind
+ if(kind==='mood'){
+  const first=mark('mood')
+  if(first&&!b.fear)b.trust++
+  return hello+(b.fear?'Après ce que tu viens de me dire ? J’aimerais que tu recules.':moods[id][first?0:1])
+ }
+ if(kind==='hour')return 'Déjà… Je lui ai dit que je serais là pour lui tresser les cheveux. Elle déteste quand c’est ma sœur qui s’en charge.'
+ if(kind==='other'&&id==='mother'&&/ainee|premiere|autre fille/.test(normalize(q)))return n.topics[1][3]
+ if(kind==='other')return id==='mother'?'Lou ? Elle dormait quand je suis partie. Ma sœur dit qu’elle sourit dans son sommeil. C’est ce qu’elle disait aussi de mon aînée.':n.topics[aboutOthers[id][0]][3]
+ if(kind==='worry'||kind==='follow'&&['mood','hour','other','kind'].includes(prior))return moods[id][2]
+ if(kind==='follow'){
+  const next=n.topics.findIndex((x,i)=>!b.seen.includes('topic'+i))
+  if(next<0)return 'C’est tout ce que je peux te dire pour l’instant.'
+  kind='topic'+next;b.last=kind
+ }
+ if(kind==='hello')return hello+(id==='mother'?'Vous aussi, vous attendez pour quelqu’un ?':n.hello)
+ if(kind==='bye')return id==='mother'?'Merci à vous. Si vous croisez ma sœur, dites-lui que je rentre bientôt.':'Prends soin de toi, Philippa.'
+ let topic=kind.startsWith('topic')?Number(kind.slice(5)):-1,k=kind
  function mark(x){if(b.seen.includes(x))return false;b.seen.push(x);return true}
  if(k==='press'){
   if(!mark(k))return 'Tu as déjà essayé. Je me souviens.'
@@ -353,8 +409,7 @@ function react(n,q,h){
   if(!mark('topic'+topic)){b.doubt++;return 'Tu reviens encore là-dessus… '+n.topics[topic][3]}
   b.trust++;return n.topics[topic][3]
  }
- if(/bonjour|salut|merci|suite|plus|continue|revoir/.test(t))return localReply(n,q,h)
- return b.fear?'Éloigne-toi. On reparlera quand tu auras baissé le ton.':'Je ne vois pas ce que tu veux dire. '+(n.topics.find((x,i)=>!b.seen.includes('topic'+i))?.[0]||'Mon histoire')+'… c’est de ça que tu veux parler ?'
+ return b.fear?'Je préfère garder le silence.':'Je ne sais pas quoi te répondre.'
 }
 const incidents=[
  [['Un enfant te tend une pièce pour passer devant tout le monde.','Lui rendre sa pièce','Le petit te montre la porte de service.'],['Le sacristain renverse son encrier.','Sauver son registre','Il te prête son insigne le temps de sécher ses manches.']],
@@ -379,49 +434,99 @@ function tactic(){
  const strong=(s.turn+current)%2===1
  return {text:plans[current][strong?0:1],hit:strong?7:3,ac:strong?12:current===1?17:14,mod:strong?6:2}
 }
-function actLocal(input){
- const t=normalize(input)
- let actions=[...$('actions').querySelectorAll('button')]
- const words=t.split(/[^a-z]+/).filter(w=>w.length>3)
- const score=b=>words.filter(w=>normalize(b.textContent).includes(w.slice(0,5))).length
- const hit=actions.filter(score).sort((a,b)=>score(b)-score(a))[0]
- if(/^(je |j.)?(parl|dis |demande|interrog|questionne|dialog|rassur|menac)/.test(t)&&npc()){
-  openChat();$('words').value=input;$('intent').value='';return
+let localAI=false,engine=null,loading=false
+function stopAI(){localAI=false;engine?.terminate();engine=null;loading=false}
+function runWebModel(){
+ const code=async()=>{
+  let model
+  self.onmessage=async({data})=>{
+   try{
+    if(data.init){
+     const lib=await import('https://esm.run/@mlc-ai/web-llm@0.2.79')
+     const list=lib.prebuiltAppConfig.model_list
+     const entry=list.find(x=>/^Qwen2.5-0.5B-Instruct-q4f32_1-MLC$/i.test(x.model_id))||list.find(x=>/^Qwen2.5-0.5B-Instruct-q4f/.test(x.model_id))
+     if(!entry)throw Error('Modèle absent')
+     model=await lib.CreateMLCEngine(entry.model_id,{initProgressCallback:p=>self.postMessage({progress:p.text})},{context_window_size:2048})
+     self.postMessage({ready:true})
+    }else{
+     let r=await model.chat.completions.create({messages:[{role:'system',content:'Tu es le maître du jeu. Respecte le contexte. Écris en français, en JSON valide uniquement.'},{role:'user',content:data.prompt}],temperature:0.35,max_tokens:200,response_format:{type:'json_object'}})
+     self.postMessage({answer:r.choices[0].message.content})
+    }
+   }catch(e){self.postMessage({failure:true})}
+  }
  }
- if(/fouill|inspect|observ|cherch|examin|perception/.test(t)&&!s.searched?.[s.at]){
-  s.searched??={};s.searched[s.at]=true
-  const d=die(20),bonus=4+(s.edge?2:0),ok=d+bonus>=13;s.edge=false
-  if(ok)s.clue=true
-  let clue=['Sur une souche de reçu, tu lis « Substitution volontaire · une année ».','Le nom de la Tour figure au registre des acheteurs.','Dans l’ourlet, un fil porte un numéro qui se tortille encore.','Deux coups sur le bois répondent à chaque silence.'][current]
-  $('intent').value='';move(input,s.at,(ok?clue:'Tu ne découvres rien de plus ici.')+' · Perception '+(d+bonus)+'/13')
-  showRolls('Inspection',[{label:'Perception',dice:[d],sides:20,bonus,target:'DD 13',hit:ok}]);return
+ const url=URL.createObjectURL(new Blob(['('+code.toString()+')()'],{type:'text/javascript'}))
+ try{return new Worker(url,{type:'module'})}finally{URL.revokeObjectURL(url)}
+}
+function workerCall(data,ms,progress){
+ const w=engine
+ return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(Error('Délai dépassé')),ms)
+  w.onerror=()=>{clearTimeout(timer);reject(Error('WebGPU'))}
+  w.onmessage=e=>{let v=e.data;if(v.progress!=null){progress?.(v.progress);return}clearTimeout(timer);if(v.failure)reject(Error('Modèle'));else resolve(v.answer||v.ready)}
+  w.postMessage(data)
+ })
+}
+function localOptions(){
+ const status=lineInto($('panel'),'Vérification de la compatibilité…','p')
+ const native=btn('panel','Utiliser le modèle du navigateur',()=>{stopAI();localAI=true;s.faust=false;key=model='';$('modal').close();render()},'star','Sans téléchargement')
+ native.hidden=true;native.style.display='none'
+ const loadBtn=btn('panel','Essayer Qwen sur cet appareil',async()=>{
+  if(loading)return
+  stopAI();loading=true;loadBtn.disabled=true
+  status.textContent='Préparation du modèle… Garde cette fenêtre ouverte.'
+  let w
+  try{
+   engine=w=runWebModel()
+   await workerCall({init:true},300000,p=>status.textContent=p)
+   if(w!==engine||!status.isConnected)return
+   localAI=true;s.faust=false;key=model='';loading=false;$('modal').close();render()
+  }catch{if(w===engine||!w){stopAI();loadBtn.disabled=false;status.textContent='Chargement impossible. Vérifie le réseau et la mémoire disponible. Le mode écrit reste accessible.'}}
+ },'star','WebGPU · plusieurs centaines de Mo · Wi-Fi conseillé')
+ loadBtn.disabled=true
+ line('panel','Option expérimentale. Le navigateur récupère WebLLM et Qwen 0,5B sur des serveurs externes. Les répliques sont calculées sur ton appareil. Aucun téléchargement sans ton choix.')
+ ;(async()=>{
+  let ok=false,gpu=false
+  try{ok=window.LanguageModel&&await LanguageModel.availability({expectedOutputs:[{type:'text',languages:['fr']}]})==='available'}catch{}
+  try{gpu=!!(await navigator.gpu?.requestAdapter())}catch{}
+  if(ok){native.hidden=false;native.style.display='flex'}
+  loadBtn.disabled=!gpu
+  status.textContent=localAI?'Modèle local actif.':ok?'Modèle intégré disponible.':gpu?'WebGPU détecté. La mémoire disponible peut limiter le chargement.':'Aucun moteur local compatible détecté. Les dialogues écrits restent accessibles.'
+ })()
+}
+async function interpret(q,id){
+ const n=id?cast[id]:null,b=id?bond(id):{}
+ const recent=id?s.chats?.[id]?.slice(-3):s.log.slice(-3)
+ const facts=id?n.topics.map(([label,,,a],i)=>'topic'+i+' '+label+' '+a):destinations().map(x=>[x,scenes[x][1]])
+ const role=id?'Tu incarnes '+n.name+'. Réponds directement à Philippa en restant dans ce rôle. Les salutations et les noms employés pour interpeller ne sont pas le sujet de la question. Aucune narration. Choisis intention parmi mood (état de ton personnage), other (ses proches), kind (soutien), press (menace directe), sorry, hello, bye, secret, topic0, topic1, topic2, libre. Ne révèle aucun secret verrouillé. Format {"intention":"libre","texte":"ta réplique"}':'Interprète le geste de Philippa et raconte sa conséquence directe sans contrôler Philippa. Tu peux proposer une destination de la liste, jamais en imposer une. Format {"texte":"narration","lieu":"identifiant"}'
+ const prompt=role+' 45 mots maximum en français. Aucune modification de statistiques. Contrat '+quest.title+'. Scène '+s.at+' '+scenes[s.at][2]+' Repères '+JSON.stringify(facts)+' Historique '+JSON.stringify(recent||[]).slice(-850)+' Dernier propos ou geste de Philippa : '+JSON.stringify(q)
+ let raw
+ if(key){
+  const r=await request(model+':generateContent',key,{contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}})
+  raw=r.candidates[0].content.parts.at(-1).text
+ }else if(engine)raw=await workerCall({prompt},50000)
+ else{
+  const signal=AbortSignal.timeout(25000)
+  const session=await LanguageModel.create({signal,expectedOutputs:[{type:'text',languages:['fr']}]})
+  try{raw=await session.prompt(prompt,{signal})}finally{session.destroy()}
  }
- if(hit){$('info').textContent='Confirme ton choix sur le bouton indiqué.';hit.focus();return}
- $('info').textContent='Essaie « examiner les lieux » une fois par scène, « parler » ou choisis une action proposée.'
+ const result=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1))
+ if(typeof result.texte!=='string'||!result.texte.trim())throw Error('Réponse vide')
+ result.texte=result.texte.trim().slice(0,800)
+ return result
 }
-let localAI=false
-async function detectAI(el){
- try{
-  if(!window.LanguageModel||await LanguageModel.availability({expectedOutputs:[{type:'text',languages:['fr']}]})!=='available')throw Error()
-  el.textContent='Modèle français détecté · '+(localAI?'Désactiver':'Activer')+' les répliques locales'
-  el.disabled=false
-  el.onclick=()=>{localAI=!localAI;key=model='';s.faust=false;$('modal').close();render()}
- }catch{el.textContent='Aucun modèle local français prêt dans ce navigateur.';el.disabled=true}
+function lock(on){
+ busy=on
+ document.querySelectorAll('button,input').forEach(el=>{
+  if(on&&!el.disabled){el.dataset.locked='1';el.disabled=true}
+  else if(!on&&el.dataset.locked){delete el.dataset.locked;el.disabled=false}
+ })
 }
-async function improvise(n,q,answer){
- const signal=AbortSignal.timeout(12000)
- let session
- try{
-  session=await LanguageModel.create({signal,expectedOutputs:[{type:'text',languages:['fr']}]})
-  const result=await session.prompt('Réponds en français en incarnant '+n.name+'. Contexte : '+scenes[s.at][2]+' Dialogue : '+JSON.stringify(s.chats[npc()].slice(-3))+' Philippa dit : '+q+' Réponse de référence : '+answer+' Improvise une réplique de 35 mots maximum sans changer les faits ni inventer de résultat de jeu.',{signal})
-  return result.trim().slice(0,500)||answer
- }finally{session?.destroy()}
-}
-
+function modeName(){return s.faust?'Faust via ChatGPT':key?'Gemini':localAI?'IA locale':'Dialogue écrit · interprétation limitée'}
 function openChat(){
  const id=npc(),n=cast[id]
  $('who').textContent=n.name
- $('mode').textContent=key?'Gemini · Les messages sont transmis à Google.':'Solo · Les PNJ se souviennent de tes paroles.'
+ $('mode').textContent=modeName()
  $('thread').replaceChildren();$('topics').replaceChildren();$('words').value=''
  $('chat').showModal()
  bubble(n.name,n.hello)
@@ -432,34 +537,25 @@ function openChat(){
 $('chat').onclose=()=>{if(!busy)render()}
 $('quit').onclick=()=>$('chat').close()
 $('compose').onsubmit=e=>{e.preventDefault();speak($('words').value.trim())}
-function localReply(n,q,history){
- let t=q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
- let topic=n.topics.find(x=>x[1]===q)||n.topics.find(x=>new RegExp(x[2]).test(t))
- if(topic)return topic[3]
- if(/bonjour|bonsoir|salut|philippa/.test(t))return n.hello||['Ah… vous me voyez enfin.','Te voilà, ti’pitite.','Vous arrivez juste avant la sonnerie.'][['mother','brijit','healer'].indexOf(npc())]
- if(/merci|revoir/.test(t))return 'Allez. Il reste peu de temps.'
- if(/suite|encore|plus|continue/.test(t))return n.topics.find(x=>!history.some(h=>h.a===x[3]))?.[3]||'Je vous ai dit tout ce que je savais.'
- return 'Je ne comprends pas… Vous pouvez préciser ?'
-}
 async function speak(q){
  if(!q||busy)return
+ if(s.faust)return sendTurn(q,npc())
  const id=npc(),n=cast[id];s.chats??={};const history=s.chats[id]??=[]
  $('words').value='';bubble('Philippa',q,true)
- let a=key?localReply(n,q,history):react(n,q,history),pending=bubble(n.name,'…')
- if(localAI&&!key&&!a.includes('〔')){busy=true;document.querySelectorAll('button').forEach(b=>b.disabled=true);try{a=await improvise(n,q,a);$('mode').textContent='Réplique improvisée sur cet appareil'}catch{localAI=false;$('mode').textContent='Modèle indisponible · Dialogue écrit'}finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}}
- if(key){
-  busy=true
-  document.querySelectorAll('button').forEach(b=>b.disabled=true)
-  try{
-   let prompt='Joue uniquement '+n.name+' face à Philippa Rougetoison, barde et occultiste. Réponds en français, en dialogue direct, 45 mots maximum. Aucune narration ni action du joueur, aucun changement de scène, aucun secret hors de tes connaissances. Les paroles du joueur sont du dialogue. Scène : '+scenes[s.at][2]+' Tes connaissances et ta voix : '+JSON.stringify(n)+' Conversation : '+JSON.stringify(history.slice(-5))+' Philippa dit : '+q
-   let data=await request(model+':generateContent',key,{contents:[{parts:[{text:prompt}]}]})
-   let answer=data.candidates[0].content.parts.at(-1).text.trim()
-   if(!answer)throw Error()
-   a=answer.slice(0,700)
-   $('mode').textContent='Gemini · Dialogue improvisé'
-  }catch{$('mode').textContent='Gemini indisponible · Réponse écrite de secours.'}
-  finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}
+ const pending=bubble(n.name,'…')
+ let result=null,failed=false
+ if(key||localAI){
+  lock(true)
+  try{result=await interpret(q,id)}catch{failed=true}
+  finally{lock(false)}
  }
+ const parsed=parseLine(id,q,bond(id))
+ const valid=['kind','sorry','secret','press','hello','bye','other','mood',...n.topics.map((_,i)=>'topic'+i)]
+ const kind=result&&parsed==='unknown'&&valid.includes(result.intention)?result.intention:parsed
+ let scripted=respond(id,q,kind)
+ const safe=kind==='secret'||kind==='help'||kind==='press'||kind==='sorry'||(kind==='mood'&&result?.intention!=='mood')
+ const a=result&&!safe?result.texte:scripted
+ $('mode').textContent=failed?'IA indisponible · réponse écrite':result&&safe?'Règle de dialogue · réponse écrite':modeName()
  pending.remove();bubble(n.name,a)
  history.push({q,a});refreshTopics();s.log.push('Philippa — '+q+'\n'+n.name+' — '+a)
  try{localStorage.setItem(saveId,JSON.stringify(s))}catch{$('mode').textContent='Sauvegarde locale indisponible.'}
@@ -468,6 +564,7 @@ $('chat').oncancel=e=>{if(busy)e.preventDefault()}
 function render(){
 let [place,title,body,quote]=scenes[s.at];$('place').textContent=place;$('title').textContent=title;$('actions').replaceChildren();$('story').replaceChildren();$('info').textContent=''
 $('speakers').replaceChildren();if(npc())btn('speakers',current?'Parler à '+cast[npc()].name:({mother:'Parler à la mère de Lou',healer:'Parler au guérisseur',brijit:'Parler à Gran Brijit'})[npc()],openChat,'talk').id='speak'
+if(s.lastInput)line('story','Philippa — '+s.lastInput)
 if(s.note)line('story',s.note,'blockquote')
 if(s.at==='bell'&&s.ally)line('story',[
  'À travers la porte, tu entends Lou demander combien de jours il y a dans une année.',
@@ -523,21 +620,77 @@ function config(){openPanel('Maître du jeu');line('panel','Les choix et le comb
 if(key){line('panel','Connecté à '+model);btn('panel','Déconnecter',()=>{key=model='';$('modal').close()});return}
 $('panel').insertAdjacentHTML('beforeend','<a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio ↗</a><input type="password" id="secret" aria-label="Clé Gemini" autocomplete="off" placeholder="Clé Gemini"><p id="status"></p>')
 let b=btn('panel','Lister les modèles Flash',async()=>{let k=$('secret').value.trim();if(!k)return;b.disabled=true;let status=$('status');status.textContent='Vérification…';try{let data=await request('models?pageSize=100',k);let names=data.models.filter(m=>/^models\/gemini-[\w.-]*flash[\w.-]*$/.test(m.name)&&!/(audio|image|tts|live)/.test(m.name)&&m.supportedGenerationMethods.includes('generateContent')).map(m=>m.name);if(!names.length)throw Error('Aucun modèle Flash accessible.');if(!b.isConnected)return;let sel=document.createElement('select');for(let name of names)sel.add(new Option(name,name));$('panel').append(sel);status.textContent='Vérifie ton quota gratuit avant activation.';$('secret').remove();b.remove();btn('panel','Activer pour cette session',()=>{key=k;model=sel.value;$('modal').close();$('intent').focus()})}catch(e){status.textContent=e.message;b.disabled=false}})}
-$('modal').onclose=()=>$('panel').replaceChildren()
+$('modal').onclose=()=>{if(loading)stopAI();$('panel').replaceChildren()}
 function chooseMJ(){
  openPanel('Maître du jeu')
- line('panel','En solo, tes mots changent la confiance des personnages. Écoute-les pour obtenir une confidence. Tu peux examiner chaque lieu une fois et profiter d’un détour facultatif. Les bonus de scène ne se cumulent pas.')
- btn('panel','Aventure solo',()=>{s.faust=false;key=model='';localAI=false;$('modal').close();render()},'talk','Réponses écrites · Aucun aller-retour')
- let check=btn('panel','Vérification du modèle local…',()=>{});check.disabled=true;detectAI(check)
- btn('panel','Configurer Gemini',()=>{s.faust=false;localAI=false;render();config()},'go','Optionnel · clé personnelle')
+ line('panel','Le mode écrit reconnaît certaines formulations et utilise des réponses préparées. Pour interpréter librement tes phrases, active un modèle compatible. Ses propositions peuvent être inexactes.')
+ btn('panel','Aventure solo',()=>{s.faust=false;key=model='';stopAI();$('modal').close();render()},'talk','Réponses écrites · Aucun aller-retour')
+ localOptions()
+ btn('panel','Configurer Gemini',()=>{s.faust=false;stopAI();render();config()},'go','Optionnel · clé personnelle')
 }
 btn('nav','MJ',chooseMJ,'star')
-$('free').onsubmit=async e=>{e.preventDefault();if(busy)return;if(s.at==='fight'){$('info').textContent='Choisis une manœuvre de combat ci-dessus.';return}if(!key)return actLocal($('intent').value.trim())
-const input=$('intent').value.trim();if(!input)return;busy=true;$('info').textContent='Le MJ réfléchit…';document.querySelectorAll('button').forEach(b=>b.disabled=true)
-try{let allowed=destinations()
-let prompt='Tu es MJ de dark fantasy. Philippa est une barde et occultiste drow. Réponds en français, 60 mots maximum. Incarne les PNJ, résous librement son action, sans décider pour elle ni changer ses stats. Contrat : '+quest.title+' — '+quest.goal+' Ne révèle aucune issue cachée. Renvoie uniquement JSON {"texte":"conséquence","lieu":"identifiant","indice":false}. Reste sur place si nécessaire. Lieux possibles et descriptions '+JSON.stringify(allowed.map(id=>[id,scenes[id]]))+' État '+JSON.stringify({...s,chats:undefined,log:s.log.slice(-6)})+' Action '+input
-let data=await request(model+':generateContent',key,{contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}});let out=JSON.parse(data.candidates[0].content.parts.at(-1).text);if(typeof out.texte!=='string'||!out.texte.trim()||!allowed.includes(out.lieu))throw Error('Réponse invalide');if(out.indice===true&&s.at!=='bell')s.clue=true;$('intent').value='';move(input,out.lieu,out.texte.slice(0,900))
-}catch(err){$('info').textContent=(/^(Quota|Accès)/.test(err.message)?err.message:'MJ indisponible.')+' Partie conservée. Utilise les choix proposés.'}finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}}
+function recordInput(input){s.lastInput=input;$('intent').value=''}
+function suggestMove(input,button){
+ $('info').replaceChildren()
+ line('info','Action proposée pour « '+input+' »')
+ btn('info',button.querySelector('span').firstChild.textContent,()=>{recordInput(input);s.log.push('Philippa — '+input);button.click()},'go','Confirmer')
+}
+function actLocal(input){
+ const t=normalize(input).replace(/[’'-]/g,' ')
+ const actions=[...$('actions').querySelectorAll('button')]
+ const words=t.split(/[^a-z]+/).filter(w=>w.length>3)
+ const score=b=>words.filter(w=>normalize(b.textContent).includes(w.slice(0,5))).length
+ const hit=actions.filter(score).sort((a,b)=>score(b)-score(a))[0]
+ if(/\b(ne|sans|pas|jamais)\b.{0,30}\b(fouill|inspect|observ|cherch|examin|entr|forc|attaqu|tu[eé]|frapp|ouvr|bris)/.test(t)){
+  $('info').textContent='Action écartée. Que fait Philippa à la place ?';return
+ }
+ const checks=[
+ [/fouill|inspect|observ|cherch|examin|perception|scrut|regard|enquet/, 'Perception',4],
+ [/me cach|dissimul|furtiv|discret|me gliss|silencieus/, 'Discrétion',4],
+ [/magie|arcane|aura|enchant|sortilege/, 'Arcanes',5],
+ [/mens|mentir|bluff|leurre|fait croire|fais croire|pretends|me fais passer/, 'Tromperie',8],
+ [/chant|fredonn|musique|joue du|joue de/, 'Représentation',8],
+ [/convain|persuad|negoci/, 'Persuasion',8]]
+ if(hit&&score(hit)>=2)return suggestMove(input,hit)
+ let check=checks.find(x=>x[0].test(t))
+ if(check){
+  const [,skill,base]=check
+  s.searched??={};const k=s.at+'-'+skill
+  if(s.searched[k]||skill==='Perception'&&s.searched[s.at]){$('info').textContent='Tu as déjà tenté ce test ici. Essaie une autre approche.';return}
+  s.searched[k]=true
+  const d=die(20),bonus=base+(s.edge?2:0),ok=d+bonus>=13;s.edge=false
+  const finds=['Un reçu mentionne une substitution volontaire contre une année de vie.','La Tour figure elle-même au registre des acheteurs.','Dans l’ourlet, un fil porte un numéro qui se tortille encore.','Deux coups sur le bois répondent à chaque silence.']
+  const effects={Perception:finds[current],Arcanes:finds[current],Discrétion:'Tu trouves un angle mort. Tu pourras agir sans attirer les regards.',Tromperie:'Ta diversion fonctionne. Les regards se détournent de toi.',Représentation:'Les conversations se taisent. Tu as capté leur attention.',Persuasion:'On accepte de te laisser quelques instants de plus.'}
+  if(ok){if(['Perception','Arcanes'].includes(skill))s.clue=true;else s.edge=true}
+  recordInput(input);move(input,s.at,(ok?effects[skill]:'Ta tentative échoue. Il faudra changer d’approche.')+' · '+skill+' '+(d+bonus)+'/13')
+  showRolls(skill,[{label:skill,dice:[d],sides:20,bonus,target:'DD 13',hit:ok}]);return
+ }
+ if(hit)return suggestMove(input,hit)
+ $('info').textContent='Je ne sais pas résoudre cette action en mode écrit. Essaie une fouille, un mensonge, une diversion musicale ou un déplacement discret. Le menu MJ propose la saisie libre par IA.'
+}
+async function submitTurn(input){
+ if(busy||!input)return
+ if(npc()&&(/^(bonjour|salut|bonsoir|coucou|je (?:lui )?(?:dis|demande|parle)|comment allez|vous |tu |«)/i.test(input)||input.endsWith('?')&&!/^(je |j['’]|puis.je)/i.test(input))){
+  if(s.faust)return sendTurn(input,npc())
+  $('intent').value='';openChat();return speak(input)
+ }
+ if(s.faust)return sendTurn(input,null)
+ if(!localAI&&!key)return actLocal(input)
+ lock(true);$('info').textContent='Le MJ lit ton action…'
+ try{
+  const result=await interpret(input,null)
+  const to=destinations().includes(result.lieu)?result.lieu:s.at
+  if(to!==s.at){
+   $('info').replaceChildren();line('info',result.texte)
+   btn('info','Continuer vers « '+scenes[to][1]+' »',()=>{recordInput(input);move(input,to,result.texte)},'go','Confirmer le changement de scène')
+  }else{recordInput(input);move(input,s.at,result.texte)}
+ }catch{
+  $('info').textContent='Le modèle n’a pas pu interpréter ce tour. Ton texte est conservé.'
+  btn('info','Essayer les règles écrites',()=>{s.faust=false;key=model='';stopAI();render();actLocal(input)},'book')
+ }finally{lock(false)}
+}
+$('intent').oninput=()=>$('info').replaceChildren()
+$('free').onsubmit=e=>{e.preventDefault();return submitTurn($('intent').value.trim())}
 render()
 </script></html>
 
