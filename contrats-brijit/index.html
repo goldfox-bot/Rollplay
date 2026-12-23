@@ -17,13 +17,45 @@ p{color:#d1d1c5;margin:16px 0}blockquote{margin:20px 0;padding-left:18px;border-
 .choice svg,.choice b,nav svg{color:var(--gold)}.choice b{margin-left:auto;font:23px Georgia}em{display:block;color:#a6b8ad;font-size:10px;letter-spacing:1px;margin-top:5px}
 form{display:flex;border:1px solid #435149;border-radius:6px;margin-top:20px}input,select{min-width:0;width:100%;padding:13px;font:16px system-ui}form button{color:var(--mint);padding:0 15px}footer{height:64px;border-top:1px solid var(--line);color:#c6d1c8}footer strong{font:18px Georgia;color:#f0e2c5}footer span{color:var(--mint)}dialog{width:min(92%,510px);background:#101c18;border:1px solid #6c775d;border-radius:8px;padding:24px;color:inherit}dialog::backdrop{background:#000b}dialog input,select{background:#060d0a;border:1px solid #49584c;margin:8px 0}a{color:var(--mint)}dialog p,#info{font:15px/1.55 system-ui}#info{color:var(--gold)}#close{float:right;font-size:24px;padding:0 8px}#history{white-space:pre-wrap}button:disabled{opacity:.5;pointer-events:none}
 @media(max-width:800px){header{height:60px}.brand{font-size:13px;letter-spacing:1px;gap:7px}.brand svg{width:26px}nav{gap:1px}nav button{padding:9px}nav button:not(:last-child) span,footer .extra{display:none}main{display:block}aside{height:clamp(210px,32svh,330px);padding:20px 6%;background-position:center 42%;border:0}h1{font-size:37px;margin:6px 0}h1 br{display:none}article{padding:22px 6% 32px}h2{font-size:31px;margin:10px 0}body{font-size:17px}.choice{padding:12px}footer strong{font-size:15px}footer{font-size:12px;gap:6px}small{font-size:10px}}
+#rolls,#chat{padding:20px;border-color:#85734f;background:radial-gradient(ellipse at top,#1c312b,#0a1211 85%);box-shadow:0 12px 70px #000b}
+#rolls h3,#chat h3{margin:8px 0 16px}
+.throw{border-top:1px solid #ffffff20;display:flex;align-items:center;gap:14px;padding:13px 0}
+.throw strong{font:18px Georgia;display:block;margin-bottom:4px}
+.throw span{color:#c3cebf;font:14px system-ui}
+.throw output{margin-left:auto;text-align:right;font-size:26px;color:var(--mint)}
+.throw output em{color:inherit;white-space:nowrap}
+.throw .miss{color:#ffb19a}
+.gem{position:relative;width:58px;height:60px;display:grid;place-items:center;flex:none;color:#f8eccb;font:bold 21px Georgia;text-shadow:0 2px 6px black}
+.gem svg{position:absolute;width:100%;height:100%;z-index:-1;stroke:#e6c782;stroke-width:1;fill:#26453e}
+.gem{isolation:isolate}
+.gem svg path+path{fill:#101e1c;stroke:#b79c62}
+@keyframes tumble{from{transform:translateY(-8px) rotate(-240deg) scale(.5)}70%{transform:rotate(15deg)}to{transform:none}}
+@keyframes reveal{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){.gem{animation:tumble .55s var(--delay) both}.throw output,.throw span{animation:reveal .16s calc(var(--delay) + .43s) both}}
+#next,#speak{width:100%;justify-content:center;color:var(--mint);border:1px solid #537d67;background:#173028;border-radius:6px;margin-top:16px;font:16px Georgia;min-height:44px}
+#speak:hover,#next:hover{background:#234939}
+#chat[open]{display:flex;flex-direction:column;height:min(680px,88dvh)}
+#chat h3{margin:0}#chat .row{justify-content:space-between}
+#thread{flex:1;overflow:auto;min-height:85px;overflow-wrap:anywhere;padding-right:4px}
+#thread p{width:88%;border-radius:0 14px 14px 14px;background:#1d302b;padding:12px 15px;color:#f2ecdd;margin:10px 0;font:17px/1.45 Georgia}
+#thread .mine{margin-left:auto;background:#353227;border-radius:14px 0 14px 14px}
+#thread em{color:var(--mint);margin:0 0 4px}#thread .mine em{color:var(--gold)}
+#topics{display:flex;gap:6px;flex-wrap:wrap;padding-top:10px}
+#topics button{border:1px solid #536459;border-radius:14px;padding:6px 10px;color:var(--gold);font-size:13px}
+#compose{margin:10px 0 0}#compose input{margin:0;border:none;background:transparent}
+#mode{color:#b6c8c0;font:13px/1.4 system-ui;margin:9px 0}
+#quit{font-size:24px;padding:3px 8px}
+@media(max-width:450px){#rolls,#chat{padding:14px}.throw:has(.gem+.gem) .gem{width:34px;height:40px;font-size:15px}.throw{gap:9px}.gem{width:49px;height:54px}.throw strong{font-size:16px}.throw span{font-size:13px}.throw output em{font-size:9px}}
 </style>
+
 <header><div class="brand" id="brand">Gran Brijit</div><nav id="nav"></nav></header>
 <main><aside><small>Contrat I · Hors canon</small><h1>Le prix <br>du miracle</h1></aside>
 <article><small id="place"></small><h2 id="title"></h2><section aria-live="polite" id="story"></section><div id="actions"></div>
-<form id="free"><input aria-label="Action libre" id="intent" maxlength="450" placeholder="Action libre avec le MJ IA…" required><button aria-label="Envoyer au MJ" id="send"></button></form><div id="info" role="status"></div></article></main>
+<div id="speakers"></div><form id="free"><input aria-label="Action libre" id="intent" maxlength="450" placeholder="Action libre avec le MJ IA…" required><button aria-label="Envoyer au MJ" id="send"></button></form><div id="info" role="status"></div></article></main>
 <footer><strong>Philippa Rougetoison</strong><div class="extra">Occultiste 8 · Barde 3</div><span id="stats"></span></footer>
 <dialog id="modal"><button id="close" aria-label="Fermer">×</button><h3 id="heading"></h3><div id="panel"></div></dialog>
+<dialog id="rolls" aria-labelledby="rolltitle"><small>Table de jeu</small><h3 id="rolltitle"></h3><div id="results"></div><button id="next" autofocus>Continuer</button></dialog>
+<dialog id="chat" aria-labelledby="who"><div class="row"><h3 id="who"></h3><button id="quit" aria-label="Quitter la conversation">×</button></div><div id="mode"></div><div id="thread" role="log" aria-live="polite"></div><div id="topics"></div><form id="compose"><input id="words" maxlength="450" placeholder="Parler en tant que Philippa…" aria-label="Paroles de Philippa" required autocomplete="off"><button aria-label="Envoyer la réplique">Envoyer</button></form></dialog>
 <script>
 const $=id=>document.getElementById(id)
 const paths={scale:'M12 2v19M6 22h12M2 6l10-2 10 2M5 6l-4 9h8L5 6m14 0-4 9h8l-4-9M1 15q4 6 8 0m6 0q4 6 8 0',book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',person:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21q0-9 8-9t8 9',star:'M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z',eye:'M1 12Q12-3 23 12 12 27 1 12M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',talk:'M21 5H3v13h4v4l5-4h9zM7 10h10M7 14h6',blade:'M3 21l6-6m-5-3 8 8m-5-5L18 3l4-1-1 5-12 10',go:'M3 12h17m-7-7 7 7-7 7'}
@@ -48,10 +80,136 @@ const saveId='brijit-miracle-v1'
 try{s=JSON.parse(localStorage.getItem(saveId))||s}catch{}
 const die=n=>1+Math.floor(Math.random()*n)
 function move(name,to,note=''){s.log.push(name+'\n'+note);s.at=to;s.note=note;render()}
-function test(name,bonus,dc,yes,no){let d=die(20),ok=d+bonus>=dc;let [to,msg,clue]=(ok?yes:no);if(clue)s.clue=true;move(name,to,'Dé '+d+' + '+bonus+' contre '+dc+' · '+(ok?'Réussite':'Échec')+' — '+msg)}
-function attack(spell){let d=die(20),hit=spell||d+7>=13,damage=spell?die(10)+die(10)+6:hit?die(8)+5:0;if(spell)s.slots--;s.foe=Math.max(0,s.foe-damage);let note=(spell?'Sort':'Dé '+d+' + 7 contre 13')+' · '+damage+' dégâts.';if(s.foe){let r=die(20),v=r+5>=15?die(6)+4:0;s.hp=Math.max(0,s.hp-v);note+=' Riposte '+r+' + 5 contre 15 · '+v+' dégâts.'}s.turn++;move(spell?'Décharge':'Rapière',!s.hp?'lost':s.foe?'fight':'bell',note)}
+function showRolls(title,rows){
+ $('rolltitle').textContent=title
+ $('results').replaceChildren()
+ rows.forEach(({label,dice,sides,bonus,target,hit},i)=>{
+  let row=document.createElement('div')
+  row.className='throw'
+  row.style.setProperty('--delay',i*.43+'s')
+  let total=dice.reduce((a,b)=>a+b,bonus)
+  let result=target?(hit?'Touché':'Raté'):'Dégâts'
+  if(target?.startsWith('DD'))result=hit?'Réussite':'Échec'
+  let block=document.createElement('div')
+  if(sides){
+   let gem=document.createElement('div')
+   gem.className='gem'
+   gem.innerHTML='<svg viewBox="0 0 60 64" aria-hidden="true"><path d="M30 2 58 17 58 47 30 62 2 47 2 17Z"/><path d="M30 2 45 16 58 17 51 39 58 47 30 49 30 62 9 39 2 47 9 39 2 17 15 16Z M15 16 45 16 51 39 30 49 9 39Z" fill-rule="evenodd"/></svg>'
+   gem.append(String(dice[0]));row.append(gem);if(dice.length===2){let other=gem.cloneNode(true);other.lastChild.textContent=dice[1];row.append(other)}
+  }
+  lineInto(block,label,'strong')
+  lineInto(block,sides?dice.length+'d'+sides+' · '+dice.join(' + ')+' + '+bonus+(target?' / '+target:''):'Touche automatiquement','span')
+  row.append(block)
+  if(sides){
+   let out=document.createElement('output')
+   out.textContent=total
+   if(target&&!hit)out.className='miss'
+   lineInto(out,result,'em');row.append(out)
+  }
+  $('results').append(row)
+ })
+ $('rolls').showModal()
+}
+function lineInto(parent,value,tag){let el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
+$('next').onclick=()=>$('rolls').close()
+function test(name,bonus,dc,yes,no){
+ let d=die(20),ok=d+bonus>=dc
+ let [to,msg,clue]=ok?yes:no
+ if(clue)s.clue=true
+ move(name,to,'Dé '+d+' + '+bonus+' contre '+dc+' · '+(ok?'Réussite':'Échec')+' — '+msg)
+ showRolls('Test de compétence',[{label:({Contrechant:'Représentation','La mère':'Persuasion','La cloche':'Arcanes',Imitation:'Tromperie',Infiltration:'Discrétion'})[name]||name,dice:[d],sides:20,bonus,target:'DD '+dc,hit:ok}])
+}
+function attack(spell){
+ let turn=s.turn,rows=[]
+ function strike(label,bonus,ac,sides,mod,auto=false){
+  let d=auto?0:die(20),hit=auto||d+bonus>=ac
+  rows.push({label,dice:auto?[]:[d],sides:auto?0:20,bonus,target:'CA '+ac,hit})
+  if(!hit)return 0
+  let dice=auto?[die(sides),die(sides)]:[die(sides)]
+  rows.push({label:label.startsWith('Gardien')?'Dégâts du gardien':'Dégâts de Philippa',dice,sides,bonus:mod})
+  return dice.reduce((a,b)=>a+b,mod)
+ }
+ if(spell)s.slots--
+ let dealt=strike(spell?'Décharge du pacte':'Philippa · Rapière',7,13,spell?10:8,spell?6:5,spell)
+ s.foe=Math.max(0,s.foe-dealt)
+ let taken=s.foe?strike('Gardien · Riposte',5,15,6,4):0
+ s.hp=Math.max(0,s.hp-taken)
+ s.turn++
+ let detail=rows.map(r=>r.label+' · '+(!r.sides?'Automatique':r.dice.join(' + ')+' + '+r.bonus+(r.target?' contre '+r.target+(r.hit?' (touché)':' (raté)'):' = '+r.dice.reduce((a,b)=>a+b,r.bonus)))).join('\n')
+ move('Tour '+turn+'\n'+detail,!s.hp?'lost':s.foe?'fight':'bell',dealt+' dégâts infligés · '+taken+' subis.')
+ showRolls('Tour '+turn+' · Combat',rows)
+}
+const cast={
+ mother:{name:'La mère de Lou',hello:'Ne lui donnez pas mon nom. J’ai déjà eu le malheur de lui donner celui de ma fille.',topics:[
+ ['Lou','Où est Lou ?','lou|fille|enfant|petite','Chez ma sœur, au bout de la rue. Elle dormait quand je suis partie. Le médecin dit que c’est bon signe. Il disait la même chose de l’aînée.'],
+ ['Le soulier','À qui est ce soulier ?','soulier|chaussure|a[iî]nee|soeur','À ma grande. Elle l’avait caché sous mon oreiller pour que je reste à la maison. Ce soir-là, j’ai quand même pris mon service.'],
+ ['La cloche','Que se passe-t-il quand ça sonne ?','cloche|sonne|bruit|glas','Les gens applaudissent. Alors on n’entend pas les familles qui crient, dans la rue derrière.'],
+ ['Le guérisseur','Qui vous a demandé son nom ?','gueri|nom|saint|homme|medecin|sacristain','Le sacristain. Il a écrit « Lou » sur un bout de cire. Vous croyez que je pourrais le lui racheter ?'],
+ ['Aider','Comment puis-je vous aider ?','aid|sauv|faire|entrer|crypte','Le sacristain passe par la trappe, derrière l’autel. Si vous trouvez le prénom de ma petite, effacez-le. Je vous en supplie.']]},
+ brijit:{name:'Gran Brijit',hello:'Je t’écoute, ti’pitite. Fais vite. Là-haut, il a déjà la main sur la corde.',topics:[
+ ['Le rituel','Tu reconnais ce rituel ?','rituel|zyn|pere|mere|ame|magie','Tu reconnais un geste, ma fille. Ça ne veut pas dire que tu connais la main qui l’a fait. Regarde où le fil se termine.'],
+ ['La Balance','Que veut la Balance ?','balance|contrat|veux|mission|dois|faire','Que tu trouves qui règle la note. Et tant que tu y es, demande donc si on lui a laissé le choix.'],
+ ['Le gardien','Comment passer le gardien ?','gardi|argile|passer|combat','Il a de grandes oreilles et pas de cervelle. À ta place, j’essaierais la voix de celui qui lui donne ses ordres.'],
+ ['La musique','Tu entends ce battement ?','musique|batt|chant|son|coeur|voix','Le premier temps, c’est le bronze. Le second, c’est quelqu’un qui essaie de répondre. Laisse-lui une mesure.']]},
+ healer:{name:'Le guérisseur',hello:'Vous avez une lame. Avant de vous en servir, écoutez ce qui se passe de l’autre côté du mur.',topics:[
+ ['Qui vous a lié ?','Qui vous a lié au battant ?','li[eé]|corde|attach|sacristain|responsable','J’ai demandé au sacristain de me lier. Hier, j’ai failli tout briser. Puis j’ai vu mon fils marcher pour la première fois.'],
+ ['Les victimes','Depuis quand le savez-vous ?','savez|victime|mort|enfant|lou|combien|quand','Depuis la troisième. J’ai longtemps compté les guérisons à la place. Ça rendait la chose plus facile.'],
+ ['La cloche','Et si je brise la cloche ?','bris|cass|cloche|detru|gueri','Les malades reprendront leurs maux. Les morts, eux, ne reviendront pas.'],
+ ['Votre part','Et vous, que donneriez-vous ?','donne|part|volontaire|prix|payer|offr|aider','Un mois. Un an, s’il le faut. Mais dites-leur d’abord ce que j’ai fait. Je veux qu’ils m’entendent.']]}
+}
+function npc(){return ({gate:'mother',echo:'mother',cellar:'brijit',bell:'healer'})[s.at]}
+function bubble(name,text,mine=false){
+ let p=document.createElement('p');if(mine)p.className='mine'
+ lineInto(p,name,'em');p.append(text);$('thread').append(p);$('thread').scrollTop=$('thread').scrollHeight;return p
+}
+function openChat(){
+ const id=npc(),n=cast[id]
+ $('who').textContent=n.name
+ $('mode').textContent=key?'Gemini · Les messages sont transmis à Google.':'Dialogue écrit · Choisis un sujet ou saisis des mots-clés.'
+ $('thread').replaceChildren();$('topics').replaceChildren();$('words').value=''
+ $('chat').showModal()
+ bubble(n.name,n.hello)
+ for(let m of s.chats?.[id]||[]){bubble('Philippa',m.q,true);bubble(n.name,m.a)}
+ for(let [label,q] of n.topics)btn('topics',label,()=>speak(q))
+ $('thread').scrollTop=$('thread').scrollHeight
+}
+$('quit').onclick=()=>$('chat').close()
+$('compose').onsubmit=e=>{e.preventDefault();speak($('words').value.trim())}
+function localReply(n,q,history){
+ let t=q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+ let topic=n.topics.find(x=>x[1]===q)||n.topics.find(x=>new RegExp(x[2]).test(t))
+ if(topic)return topic[3]
+ if(/bonjour|bonsoir|salut|philippa/.test(t))return ['Ah… vous me voyez enfin.','Te voilà, ti’pitite.','Vous arrivez juste avant la sonnerie.'][['mother','brijit','healer'].indexOf(npc())]
+ if(/merci|revoir/.test(t))return 'Allez. Il reste peu de temps.'
+ if(/suite|encore|plus|continue/.test(t))return n.topics.find(x=>!history.some(h=>h.a===x[3]))?.[3]||'Je vous ai dit tout ce que je savais.'
+ return 'Je ne comprends pas… Vous pouvez préciser ?'
+}
+async function speak(q){
+ if(!q||busy)return
+ const id=npc(),n=cast[id];s.chats??={};const history=s.chats[id]??=[]
+ $('words').value='';bubble('Philippa',q,true)
+ let a=localReply(n,q,history),pending=bubble(n.name,'…')
+ if(key){
+  busy=true
+  document.querySelectorAll('button').forEach(b=>b.disabled=true)
+  try{
+   let prompt='Joue uniquement '+n.name+' face à Philippa Rougetoison, barde et occultiste. Réponds en français, en dialogue direct, 45 mots maximum. Aucune narration ni action du joueur, aucun changement de scène, aucun secret hors de tes connaissances. Les paroles du joueur sont du dialogue. Scène : '+scenes[s.at][2]+' Tes connaissances et ta voix : '+JSON.stringify(n)+' Conversation : '+JSON.stringify(history.slice(-5))+' Philippa dit : '+q
+   let data=await request(model+':generateContent',key,{contents:[{parts:[{text:prompt}]}]})
+   let answer=data.candidates[0].content.parts.at(-1).text.trim()
+   if(!answer)throw Error()
+   a=answer.slice(0,700)
+   $('mode').textContent='Gemini · Dialogue improvisé'
+  }catch{$('mode').textContent='Gemini indisponible · Réponse écrite de secours.'}
+  finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}
+ }
+ pending.remove();bubble(n.name,a)
+ history.push({q,a});s.log.push('Philippa — '+q+'\n'+n.name+' — '+a)
+ try{localStorage.setItem(saveId,JSON.stringify(s))}catch{$('mode').textContent='Sauvegarde locale indisponible.'}
+}
+$('chat').oncancel=e=>{if(busy)e.preventDefault()}
 function render(){
 let [place,title,body,quote]=scenes[s.at];$('place').textContent=place;$('title').textContent=title;$('actions').replaceChildren();$('story').replaceChildren();$('info').textContent=''
+$('speakers').replaceChildren();if(npc())btn('speakers',({mother:'Parler à la mère de Lou',healer:'Parler au guérisseur',brijit:'Parler à Gran Brijit'})[npc()],openChat,'talk').id='speak'
 if(s.note)line('story',s.note,'blockquote')
 line('story',body);if(quote)line('story',quote,'blockquote')
 $('stats').textContent=s.hp+'/30 PV  ·  '+s.slots+'/2 sorts'
@@ -90,7 +248,7 @@ btn('nav','Journal',journal,'book')
 btn('nav','Philippa',()=>{openPanel('Philippa Rougetoison');line('panel','Demi-elfe drow · Occultiste 8 / Barde 3 · Championne de Gran Brijit');line('panel','Règles simplifiées pour cet essai hors canon. CA 15, 30 PV, deux décharges. Les jets et les dégâts sont calculés dans le jeu. Sauvegarde sur ce navigateur.');$('panel').insertAdjacentHTML('beforeend','<a target="_blank" rel="noopener" href="https://goldfox-bot.github.io/Rollplay/le-fleau-de-la-balance/">Consulter le codex ↗</a>')},'person')
 const api='https://generativelanguage.googleapis.com/v1beta/'
 async function request(path,k,body){let r=await fetch(api+path,{method:body?'POST':'GET',headers:{'x-goog-api-key':k,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(25000),referrerPolicy:'no-referrer'});if(!r.ok)throw Error(r.status===429?'Quota atteint.':'Accès refusé ou modèle indisponible ('+r.status+').');return r.json()}
-function config(){openPanel('Maître du jeu');line('panel','Les choix et le combat fonctionnent gratuitement sans IA. Pour improviser hors combat, utilise uniquement une clé Gemini d’un projet sans facturation. La gratuité dépend de ton compte et du modèle.');line('panel','La clé reste en mémoire jusqu’au rechargement. Google reçoit la demande, la scène et les derniers événements. Évite les informations privées.')
+function config(){openPanel('Maître du jeu');line('panel','Les choix et le combat fonctionnent gratuitement sans IA. Pour improviser hors combat, utilise uniquement une clé Gemini d’un projet sans facturation. La gratuité dépend de ton compte et du modèle.');line('panel','La clé reste en mémoire jusqu’au rechargement. Google reçoit la demande, la scène et les derniers événements ou répliques. Évite les informations privées.')
 if(key){line('panel','Connecté à '+model);btn('panel','Déconnecter',()=>{key=model='';$('modal').close()});return}
 $('panel').insertAdjacentHTML('beforeend','<a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio ↗</a><input type="password" id="secret" aria-label="Clé Gemini" autocomplete="off" placeholder="Clé Gemini"><p id="status"></p>')
 let b=btn('panel','Lister les modèles Flash',async()=>{let k=$('secret').value.trim();if(!k)return;b.disabled=true;let status=$('status');status.textContent='Vérification…';try{let data=await request('models?pageSize=100',k);let names=data.models.filter(m=>/^models\/gemini-[\w.-]*flash[\w.-]*$/.test(m.name)&&!/(audio|image|tts|live)/.test(m.name)&&m.supportedGenerationMethods.includes('generateContent')).map(m=>m.name);if(!names.length)throw Error('Aucun modèle Flash accessible.');if(!b.isConnected)return;let sel=document.createElement('select');for(let name of names)sel.add(new Option(name,name));$('panel').append(sel);status.textContent='Vérifie ton quota gratuit avant activation.';$('secret').remove();b.remove();btn('panel','Activer pour cette session',()=>{key=k;model=sel.value;$('modal').close();$('intent').focus()})}catch(e){status.textContent=e.message;b.disabled=false}})}
@@ -99,7 +257,7 @@ btn('nav','MJ',config,'star')
 $('free').onsubmit=async e=>{e.preventDefault();if(busy)return;if(s.at==='fight'){$('info').textContent='Choisis une manœuvre de combat ci-dessus.';return}if(!key)return config()
 const input=$('intent').value.trim();if(!input)return;busy=true;$('info').textContent='Le MJ réfléchit…';document.querySelectorAll('button').forEach(b=>b.disabled=true)
 try{let allowed={gate:['gate','echo','cellar','fight'],echo:['echo','cellar','fight'],cellar:['cellar','fight','bell'],bell:['bell','break','ring',...(s.clue?['give']:[]),...(s.song?['chorus']:[])]}[s.at]
-let prompt='Tu es MJ de dark fantasy. Philippa est une barde et occultiste drow. Réponds en français, 60 mots maximum. Incarne les PNJ, résous librement son action, sans décider pour elle ni changer ses stats. La cloche guérit en sacrifiant des enfants. Indice possible avant le sanctuaire : une année offerte peut remplacer une vie. Renvoie uniquement JSON {"texte":"conséquence","lieu":"identifiant","indice":false}. Reste sur place si nécessaire. Lieux possibles et descriptions '+JSON.stringify(allowed.map(id=>[id,scenes[id]]))+' État '+JSON.stringify({...s,log:s.log.slice(-6)})+' Action '+input
+let prompt='Tu es MJ de dark fantasy. Philippa est une barde et occultiste drow. Réponds en français, 60 mots maximum. Incarne les PNJ, résous librement son action, sans décider pour elle ni changer ses stats. La cloche guérit en sacrifiant des enfants. Indice possible avant le sanctuaire : une année offerte peut remplacer une vie. Renvoie uniquement JSON {"texte":"conséquence","lieu":"identifiant","indice":false}. Reste sur place si nécessaire. Lieux possibles et descriptions '+JSON.stringify(allowed.map(id=>[id,scenes[id]]))+' État '+JSON.stringify({...s,chats:undefined,log:s.log.slice(-6)})+' Action '+input
 let data=await request(model+':generateContent',key,{contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}});let out=JSON.parse(data.candidates[0].content.parts.at(-1).text);if(typeof out.texte!=='string'||!out.texte.trim()||!allowed.includes(out.lieu))throw Error('Réponse invalide');if(out.indice===true&&s.at!=='bell')s.clue=true;$('intent').value='';move(input,out.lieu,out.texte.slice(0,900))
 }catch(err){$('info').textContent=(/^(Quota|Accès)/.test(err.message)?err.message:'MJ indisponible.')+' Partie conservée. Utilise les choix proposés.'}finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}}
 render()
