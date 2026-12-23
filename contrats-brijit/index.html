@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Les Contrats de Gran Brijit</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080e0e;color:#efe9d9;font:18px/1.5 Georgia,serif;--gold:#dbba7e;--mint:#9ae3bc;--line:#354039;color-scheme:dark}
+header,nav,footer,.row{display:flex;align-items:center;gap:14px}header,footer{justify-content:space-between;padding:0 4vw;background:#0b1211;height:74px;border-bottom:1px solid var(--line)}
+.brand,small,footer,em{font:600 11px/1.5 system-ui;letter-spacing:2px;text-transform:uppercase;color:var(--gold)}
+.brand{display:flex;align-items:center;gap:13px;font:17px Georgia;letter-spacing:1.6px}
+svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.brand svg{width:35px;height:40px}
+button,input,select{font:inherit;color:inherit;background:none;border:0}button{cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px;transition:.18s}button:hover,button:focus-visible{color:var(--mint);background:#193329;border-color:#76b493}nav button,footer,form button,dialog button{font:14px system-ui;letter-spacing:.3px;text-transform:none}nav button:last-child{border:1px solid #536259;border-radius:5px;color:var(--mint)}
+main{display:grid;grid-template-columns:49% 51%;min-height:calc(100svh - 138px)}
+aside{background:linear-gradient(transparent 46%,#040c0bdb 84%,#040c0b),url(../le-fleau-de-la-balance/assets/grande-balance.jpg) center 38%/cover;display:flex;flex-direction:column;justify-content:end;padding:6vw 5vw;border-right:1px solid var(--line)}
+h1,h2,h3{font-weight:400;line-height:1.07;margin:16px 0}h1{font-size:clamp(46px,5.1vw,96px);letter-spacing:-.04em;text-shadow:0 2px 20px black}h2{font-size:clamp(32px,3vw,54px);letter-spacing:-1px}h3{font-size:27px}
+article{width:min(100%,720px);margin:auto;padding:45px 5vw}small{display:flex;align-items:center;gap:12px}small:before{content:'';width:30px;height:1px;background:var(--gold)}
+p{color:#d1d1c5;margin:16px 0}blockquote{margin:20px 0;padding-left:18px;border-left:2px solid #749a7f;color:var(--mint);font-style:italic}
+.choice{padding:14px 16px;width:100%;margin:10px 0;gap:15px;text-align:left;background:#121d1a;border:1px solid #34463d;border-radius:6px;line-height:1.25}
+.choice svg,.choice b,nav svg{color:var(--gold)}.choice b{margin-left:auto;font:23px Georgia}em{display:block;color:#a6b8ad;font-size:10px;letter-spacing:1px;margin-top:5px}
+form{display:flex;border:1px solid #435149;border-radius:6px;margin-top:20px}input,select{min-width:0;width:100%;padding:13px;font:16px system-ui}form button{color:var(--mint);padding:0 15px}footer{height:64px;border-top:1px solid var(--line);color:#c6d1c8}footer strong{font:18px Georgia;color:#f0e2c5}footer span{color:var(--mint)}dialog{width:min(92%,510px);background:#101c18;border:1px solid #6c775d;border-radius:8px;padding:24px;color:inherit}dialog::backdrop{background:#000b}dialog input,select{background:#060d0a;border:1px solid #49584c;margin:8px 0}a{color:var(--mint)}dialog p,#info{font:15px/1.55 system-ui}#info{color:var(--gold)}#close{float:right;font-size:24px;padding:0 8px}#history{white-space:pre-wrap}button:disabled{opacity:.5;pointer-events:none}
+@media(max-width:800px){header{height:60px}.brand{font-size:13px;letter-spacing:1px;gap:7px}.brand svg{width:26px}nav{gap:1px}nav button{padding:9px}nav button:not(:last-child) span,footer .extra{display:none}main{display:block}aside{height:clamp(210px,32svh,330px);padding:20px 6%;background-position:center 42%;border:0}h1{font-size:37px;margin:6px 0}h1 br{display:none}article{padding:22px 6% 32px}h2{font-size:31px;margin:10px 0}body{font-size:17px}.choice{padding:12px}footer strong{font-size:15px}footer{font-size:12px;gap:6px}small{font-size:10px}}
+</style>
+<header><div class="brand" id="brand">Gran Brijit</div><nav id="nav"></nav></header>
+<main><aside><small>Contrat I · Hors canon</small><h1>Le prix <br>du miracle</h1></aside>
+<article><small id="place"></small><h2 id="title"></h2><section aria-live="polite" id="story"></section><div id="actions"></div>
+<form id="free"><input aria-label="Action libre" id="intent" maxlength="450" placeholder="Action libre avec le MJ IA…" required><button aria-label="Envoyer au MJ" id="send"></button></form><div id="info" role="status"></div></article></main>
+<footer><strong>Philippa Rougetoison</strong><div class="extra">Occultiste 8 · Barde 3</div><span id="stats"></span></footer>
+<dialog id="modal"><button id="close" aria-label="Fermer">×</button><h3 id="heading"></h3><div id="panel"></div></dialog>
+<script>
+const $=id=>document.getElementById(id)
+const paths={scale:'M12 2v19M6 22h12M2 6l10-2 10 2M5 6l-4 9h8L5 6m14 0-4 9h8l-4-9M1 15q4 6 8 0m6 0q4 6 8 0',book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',person:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21q0-9 8-9t8 9',star:'M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z',eye:'M1 12Q12-3 23 12 12 27 1 12M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',talk:'M21 5H3v13h4v4l5-4h9zM7 10h10M7 14h6',blade:'M3 21l6-6m-5-3 8 8m-5-5L18 3l4-1-1 5-12 10',go:'M3 12h17m-7-7 7 7-7 7'}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
+function btn(parent,label,fn,k,sub){let b=document.createElement('button');b.type='button';if(parent==='nav')b.setAttribute('aria-label',label);b.onclick=fn;if(k)b.innerHTML=icon(k);let t=document.createElement('span');t.textContent=label;b.append(t);if(sub!==undefined){b.className='choice';if(sub){let e=document.createElement('em');e.textContent=sub;t.append(e)}b.insertAdjacentHTML('beforeend','<b>›</b>')}$(parent).append(b);return b}
+function line(parent,s,tag='p'){let p=document.createElement(tag);p.textContent=s;$(parent).append(p)}
+$('brand').insertAdjacentHTML('afterbegin',icon('scale'));$('send').innerHTML=icon('go')
+const scenes={
+gate:['Le dispensaire','La file des miracles','Une centaine de malades attendent sous la pluie. À chaque tintement de cloche, un patient ressort guéri. Une femme en deuil serre un petit soulier contre sa poitrine.','« Vingt-sept enfants morts dans leur sommeil, ma fille. Et ce saint homme qui soigne gratis. Trouve-moi qui paie. » — Gran Brijit'],
+cellar:['Sous la chapelle','Les noms sous la cire','Vingt-sept bougies éteintes portent chacune un prénom. Sur la dernière, encore allumée, tu lis « Lou ». Un fil de lumière la relie à la cloche. Un gardien d’argile se dresse devant toi.'],
+fight:['La crypte','Le gardien d’argile','Le gardien lève son poing de terre cuite. À chaque tour, il riposte si tu le laisses debout.'],
+bell:['Le sanctuaire','La dernière sonnerie','Le guérisseur a les mains liées au battant. « Si tu brises la cloche, les maladies reviendront. Si tu la laisses sonner, Lou mourra. » Son regard se pose sur le couteau à ta ceinture.'],
+lost:['Contrat interrompu','La main de Brijit','Une main froide te tire hors de la crypte. La cloche sonne. Tu as survécu, mais tu n’as pas sauvé Lou.'],
+break:['Épilogue','Le silence','Lou ouvre les yeux. Dans la cour, les guérisons se défont. Tu passes la nuit auprès de ceux qui souffrent. Au matin, la mère de Lou te tend le petit soulier.'],
+ring:['Épilogue','Une dette de plus','La cloche sonne. Un aveugle voit le jour pour la première fois. Sur la cire, le nom de Lou disparaît. Brijit attend que tu prononces son nom.'],
+give:['Épilogue','Le prix consenti','Tu noues le fil à ton poignet. Une mèche de tes cheveux blanchit. Lou respire encore et les malades gardent leur santé. Pour la première fois, le guérisseur entend la cloche se fendre.']}
+const initial=()=>({at:'gate',hp:30,foe:24,slots:2,turn:1,clue:false,log:[],note:''})
+let s=initial(),key='',model='',busy=false
+const saveId='brijit-miracle-v1'
+try{s=JSON.parse(localStorage.getItem(saveId))||s}catch{}
+const die=n=>1+Math.floor(Math.random()*n)
+function move(name,to,note=''){s.log.push(name+'\n'+note);s.at=to;s.note=note;render()}
+function test(name,bonus,dc,yes,no){let d=die(20),ok=d+bonus>=dc;let [to,msg,clue]=(ok?yes:no);if(clue)s.clue=true;move(name,to,'Dé '+d+' + '+bonus+' contre '+dc+' · '+(ok?'Réussite':'Échec')+' — '+msg)}
+function attack(spell){let d=die(20),hit=spell||d+7>=13,damage=spell?die(10)+die(10)+6:hit?die(8)+5:0;if(spell)s.slots--;s.foe=Math.max(0,s.foe-damage);let note=(spell?'Sort':'Dé '+d+' + 7 contre 13')+' · '+damage+' dégâts.';if(s.foe){let r=die(20),v=r+5>=15?die(6)+4:0;s.hp=Math.max(0,s.hp-v);note+=' Riposte '+r+' + 5 contre 15 · '+v+' dégâts.'}s.turn++;move(spell?'Décharge':'Rapière',!s.hp?'lost':s.foe?'fight':'bell',note)}
+function render(){
+let [place,title,body,quote]=scenes[s.at];$('place').textContent=place;$('title').textContent=title;$('actions').replaceChildren();$('story').replaceChildren();$('info').textContent=''
+if(s.note)line('story',s.note,'blockquote')
+line('story',body);if(quote)line('story',quote,'blockquote')
+$('stats').textContent=s.hp+'/30 PV  ·  '+s.slots+'/2 sorts'
+let c=(k,label,sub,fn)=>btn('actions',label,fn,k,sub)
+$('free').hidden=false;$('free').style.display='flex'
+if(s.at==='gate'){
+c('talk','Approcher la mère','Persuasion +8 · DD 13',()=>test('La mère',8,13,['cellar','« Lou est ma seconde fille. Le sacristain disait qu’un volontaire pouvait prendre sa place. »',true],['cellar','Elle fuit. Tu la suis jusqu’à une trappe.']))
+c('eye','Étudier la cloche','Arcanes +5 · DD 14',()=>test('La cloche',5,14,['cellar','Tu déchiffres le rite. Une année offerte librement peut remplacer une vie volée.',true],['cellar','La vibration te conduit sous la chapelle.']))
+c('blade','Forcer la porte de la crypte','Entrer en combat',()=>move('Porte forcée','fight','Une sentinelle d’argile protège le battant.'))
+}else if(s.at==='cellar'){
+c('talk','Imiter la voix du sacristain','Tromperie +8 · DD 15',()=>test('Imitation',8,15,['bell','Le gardien te laisse passer.'],['fight','Il reconnaît la supercherie.']))
+c('eye','Se faufiler derrière les cierges','Discrétion +4 · DD 12',()=>test('Infiltration',4,12,['bell','Tu passes sans bruit.'],['fight','Une bougie tombe.']))
+c('blade','Dégainer la rapière','Combat',()=>move('Défi','fight'))
+}else if(s.at==='fight'){$('free').style.display='none';
+line('story','Tour '+s.turn+' · Gardien '+s.foe+'/24 PV · Philippa '+s.hp+'/30 PV')
+c('blade','Frapper à la rapière','+7 au toucher · 1d8 + 5',()=>attack(false))
+if(s.slots)c('star','Décharge du pacte','1 sort · 2d10 + 6 · touche automatiquement',()=>attack(true))
+c('go','Battre en retraite','Retour à la crypte',()=>move('Repli','cellar','Tu te glisses entre les cierges.'))
+}else if(s.at==='bell'){
+c('blade','Briser la cloche','Rendre leurs maux aux guéris',()=>move('Cloche brisée','break'))
+c('scale','Laisser sonner','Sacrifier Lou',()=>move('Le sacrifice','ring'))
+if(s.clue)c('star','Offrir un an de ta vie','Rite découvert',()=>move('Une année offerte','give'))
+}else{$('free').style.display='none';c('book','Lire le journal','',journal);c('go','Rejouer le contrat','',reset)}
+try{localStorage.setItem(saveId,JSON.stringify(s))}catch{$('info').textContent='Sauvegarde locale indisponible.'}
+}
+function openPanel(h){$('heading').textContent=h;$('panel').replaceChildren();$('modal').showModal()}
+$('close').onclick=()=>$('modal').close()
+function reset(){if(confirm('Recommencer et effacer cette partie ?')){s=initial();$('intent').value='';$('modal').close();render()}}
+function journal(){openPanel('Journal du contrat');line('panel','Découvrir le prix des guérisons et décider du sort de Lou.');for(let entry of s.log)line('panel',entry);if(Object.hasOwn(scenes,s.at))line('panel',scenes[s.at][1]);btn('panel','Recommencer',reset,'go')}
+btn('nav','Journal',journal,'book')
+btn('nav','Philippa',()=>{openPanel('Philippa Rougetoison');line('panel','Demi-elfe drow · Occultiste 8 / Barde 3 · Championne de Gran Brijit');line('panel','Règles simplifiées pour cet essai hors canon. CA 15, 30 PV, deux décharges. Les jets et les dégâts sont calculés dans le jeu. Sauvegarde sur ce navigateur.');$('panel').insertAdjacentHTML('beforeend','<a target="_blank" rel="noopener" href="https://goldfox-bot.github.io/Rollplay/le-fleau-de-la-balance/">Consulter le codex ↗</a>')},'person')
+const api='https://generativelanguage.googleapis.com/v1beta/'
+async function request(path,k,body){let r=await fetch(api+path,{method:body?'POST':'GET',headers:{'x-goog-api-key':k,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(25000),referrerPolicy:'no-referrer'});if(!r.ok)throw Error(r.status===429?'Quota atteint.':'Accès refusé ou modèle indisponible ('+r.status+').');return r.json()}
+function config(){openPanel('Maître du jeu');line('panel','Les choix et le combat fonctionnent gratuitement sans IA. Pour improviser hors combat, utilise uniquement une clé Gemini d’un projet sans facturation. La gratuité dépend de ton compte et du modèle.');line('panel','La clé reste en mémoire jusqu’au rechargement. Google reçoit la demande, la scène et les derniers événements. Évite les informations privées.')
+if(key){line('panel','Connecté à '+model);btn('panel','Déconnecter',()=>{key=model='';$('modal').close()});return}
+$('panel').insertAdjacentHTML('beforeend','<a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio ↗</a><input type="password" id="secret" aria-label="Clé Gemini" autocomplete="off" placeholder="Clé Gemini"><p id="status"></p>')
+let b=btn('panel','Lister les modèles Flash',async()=>{let k=$('secret').value.trim();if(!k)return;b.disabled=true;let status=$('status');status.textContent='Vérification…';try{let data=await request('models?pageSize=100',k);let names=data.models.filter(m=>/^models\/gemini-[\w.-]*flash[\w.-]*$/.test(m.name)&&!/(audio|image|tts|live)/.test(m.name)&&m.supportedGenerationMethods.includes('generateContent')).map(m=>m.name);if(!names.length)throw Error('Aucun modèle Flash accessible.');if(!b.isConnected)return;let sel=document.createElement('select');for(let name of names)sel.add(new Option(name,name));$('panel').append(sel);status.textContent='Vérifie ton quota gratuit avant activation.';$('secret').remove();b.remove();btn('panel','Activer pour cette session',()=>{key=k;model=sel.value;$('modal').close();$('intent').focus()})}catch(e){status.textContent=e.message;b.disabled=false}})}
+$('modal').onclose=()=>$('panel').replaceChildren()
+btn('nav','MJ',config,'star')
+$('free').onsubmit=async e=>{e.preventDefault();if(busy)return;if(s.at==='fight'){$('info').textContent='Choisis une manœuvre de combat ci-dessus.';return}if(!key)return config()
+const input=$('intent').value.trim();if(!input)return;busy=true;$('info').textContent='Le MJ réfléchit…';document.querySelectorAll('button').forEach(b=>b.disabled=true)
+try{let allowed={gate:['gate','cellar','fight'],cellar:['cellar','fight','bell'],bell:['bell','break','ring',...(s.clue?['give']:[])]}[s.at]
+let prompt='Tu es MJ de dark fantasy. Philippa est une barde et occultiste drow. Réponds en français, 60 mots maximum. Incarne les PNJ, résous librement son action, sans décider pour elle ni changer ses stats. La cloche guérit en sacrifiant des enfants. Indice possible avant le sanctuaire : une année offerte peut remplacer une vie. Renvoie uniquement JSON {"texte":"conséquence","lieu":"identifiant","indice":false}. Reste sur place si nécessaire. Lieux possibles et descriptions '+JSON.stringify(allowed.map(id=>[id,scenes[id]]))+' État '+JSON.stringify({...s,log:s.log.slice(-6)})+' Action '+input
+let data=await request(model+':generateContent',key,{contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}});let out=JSON.parse(data.candidates[0].content.parts.at(-1).text);if(typeof out.texte!=='string'||!out.texte.trim()||!allowed.includes(out.lieu))throw Error('Réponse invalide');if(out.indice===true&&s.at!=='bell')s.clue=true;$('intent').value='';move(input,out.lieu,out.texte.slice(0,900))
+}catch(err){$('info').textContent=(/^(Quota|Accès)/.test(err.message)?err.message:'MJ indisponible.')+' Partie conservée. Utilise les choix proposés.'}finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}}
+render()
+</script></html>
